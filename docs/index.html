@@ -11,8 +11,16 @@
   <meta property="og:description" content="Research in visual reasoning and multimodal evaluation, alongside selected projects in applied AI and software engineering.">
   <meta property="og:url" content="https://herbit2004.github.io/">
   <meta name="theme-color" content="#f8f6ef">
-  <link rel="icon" href="assets/images/favicon.png" type="image/png">
+  <script>
+    try {
+      const theme = localStorage.getItem('homepage-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <link rel="icon" href="assets/images/favicon.png?v=4" type="image/png" sizes="64x64">
+  <link rel="icon" href="assets/images/favicon.svg?v=4" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -36,55 +44,77 @@
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header frame">
-    <a class="home-link" href="#top" aria-label="He Wang, back to top">
-      <span class="symbol" aria-hidden="true"></span>
-      <span>He Wang</span>
-    </a>
-    <nav class="site-links" aria-label="Site links">
-      <a class="profile-link" href="#experience">Experience</a>
-      <a class="profile-link" href="https://github.com/herbit2004">GitHub <span aria-hidden="true">↗</span></a>
-    </nav>
+  <header class="site-header">
+    <div class="header-bar frame">
+      <a class="home-link" href="#top" aria-label="He Wang, back to top">
+        <span class="site-name">He Wang</span>
+        <span class="site-initials" aria-hidden="true">HW</span>
+      </a>
+      <nav class="site-links" aria-label="Page index">
+        <a href="#research">Research</a>
+        <a href="#projects">Projects</a>
+        <a href="#experience">Experience</a>
+        <div class="reading-progress" aria-hidden="true"><span></span></div>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode" hidden>
+        <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M20.5 15.4A8.8 8.8 0 0 1 8.6 3.5a8.8 8.8 0 1 0 11.9 11.9Z"/>
+        </svg>
+        <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2m10-10h-2M4 12H2m17.1-7.1-1.4 1.4M6.3 17.7l-1.4 1.4m14.2 0-1.4-1.4M6.3 6.3 4.9 4.9"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <main class="frame" id="main" tabindex="-1">
     <section class="hero" aria-labelledby="he-wang">
       <div class="hero-copy">
-        <h1 id="he-wang">He Wang <span lang="zh-Hans">王赫</span></h1>
-        <ol class="education-timeline" role="list" aria-label="Education timeline">
-          <li>
-            <div class="education-heading">
-              <strong>HKUST</strong>
-              <span class="education-date"><time datetime="2026-09">Sep 2026</time> – Present</span>
-            </div>
-            <p>MPhil in Computer Science and Engineering</p>
-          </li>
-          <li>
-            <div class="education-heading">
-              <strong>Sun Yat-sen University</strong>
-              <span class="education-date"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></span>
-            </div>
-            <p>Bachelor’s degree in Computer Science and Technology</p>
-          </li>
-        </ol>
-        <p class="introduction">I study how language and multimodal models reason about visual information, and build software that brings AI into real workflows.</p>
-        <nav class="jump-links" aria-label="Explore this page">
-          <a href="#research">Research <span aria-hidden="true">↓</span></a>
-          <a href="#projects">Projects <span aria-hidden="true">↓</span></a>
+        <h1 id="he-wang">He&nbsp;Wang <span lang="zh-Hans">王赫</span></h1>
+        <div class="introduction">
+          <p>Hi, I’m herbit. Welcome to my homepage.</p>
+          <p>I have experience working on AI agents for investment research and data analysis. Through that work, I’ve become curious about the limits of AI and how it handles complex information and tasks in the real world. These are questions I’d like to explore further in my research.</p>
+          <p>As I continue in research and engineering, I hope to sharpen my product judgment, develop my eye and ear for design, and refine my sense of what makes a technical solution elegant.</p>
+        </div>
+      </div>
+
+      <div class="hero-profile">
+        <figure class="hero-portrait">
+          <img src="assets/images/he-wang.jpg" width="600" height="750" alt="Portrait of He Wang">
+        </figure>
+        <nav class="profile-links" aria-label="Contact and profiles">
+          <a href="mailto:hwangje@connect.ust.hk" aria-label="Email He Wang" title="hwangje@connect.ust.hk">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="m4 7 8 6 8-6"/>
+            </svg>
+          </a>
+          <a href="https://github.com/herbit2004" aria-label="He Wang on GitHub" title="GitHub">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.65 7.65 0 014 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.28.82 2.15 0 3.08-1.87 3.76-3.66 3.96.29.25.54.74.54 1.49v2.19c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/>
+            </svg>
+          </a>
         </nav>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <div class="art-plane"></div>
-        <div class="art-axis art-axis--horizontal"></div>
-        <div class="art-axis art-axis--vertical"></div>
-        <div class="orbit orbit--mint"></div>
-        <div class="orbit orbit--copper"></div>
-        <div class="orbit orbit--arc"></div>
-        <div class="art-node art-node--mint"></div>
-        <div class="art-node art-node--copper"></div>
-        <div class="art-node art-node--center"></div>
-      </div>
+      <ol class="education-timeline" role="list" aria-label="Education timeline">
+        <li>
+          <svg class="affiliation-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/affiliations.svg#hkust"/></svg>
+          <div class="education-heading">
+            <strong>HKUST</strong>
+            <span class="education-date"><time datetime="2026-09">Sep 2026</time> – Present</span>
+          </div>
+          <p>MPhil in Computer Science and Engineering</p>
+        </li>
+        <li>
+          <svg class="affiliation-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/affiliations.svg#sysu"/></svg>
+          <div class="education-heading">
+            <strong>Sun Yat-sen University</strong>
+            <span class="education-date"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></span>
+          </div>
+          <p>Bachelor’s degree in Computer Science and Technology</p>
+        </li>
+      </ol>
     </section>
 
     <div class="sections">
@@ -93,12 +123,14 @@
         <article class="entry">
           <p class="entry-meta">AAAI 2027 Main Technical Track · Accepted</p>
           <h3>Ekphrasis</h3>
+          <p class="entry-byline"><span>Hongyu Luo,</span> <strong>He Wang,</strong> <span>Huihao Jing,</span> <span>Hong Ting Tsang,</span> <span>Yuxuan Liu,</span> <span>Wuganjing Song,</span> <span>Yauwai Yim,</span> <span>Chunyang Li,</span> <span>Yangqiu Song</span></p>
           <p>We built a 400-task benchmark for visual ideas proposed by text-only models before image generation. I contributed to experiment design and human evaluation.</p>
           <a class="entry-link" href="https://arxiv.org/abs/2608.06967v2" aria-label="Read the Ekphrasis paper on arXiv">Read the paper <span aria-hidden="true">↗</span></a>
         </article>
         <article class="entry">
           <p class="entry-meta">Undergraduate thesis · 2026</p>
           <h3>FlowSight</h3>
+          <p class="entry-byline"><strong>He Wang</strong></p>
           <p>I built a dataset and benchmark for flowchart understanding. It tests how multimodal models read diagrams when familiar cues are removed or changed to conflict with the chart.</p>
           <a class="entry-link" href="https://github.com/herbit2004/FlowSight-Dataset" aria-label="View the FlowSight dataset on GitHub">View the dataset <span aria-hidden="true">↗</span></a>
         </article>
@@ -107,36 +139,105 @@
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
         <h2 id="projects-title">Projects</h2>
         <article class="entry">
+          <svg class="project-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/projects.svg#king-armour"/></svg>
           <p class="entry-meta">iOS investing</p>
           <h3>King Armour</h3>
-          <p>I led product and front-end development for an investing app. My work included a shared SwiftUI design system, portfolio analysis visualizations, and interactive charts for structured notes.</p>
+          <p>King Armour is an iOS app for exploring ETF markets, managing portfolios, and analyzing structured notes. Its Advisory Agent uses data from across the app to answer investment research questions.</p>
+          <details class="project-details" name="site-projects">
+            <summary aria-label="King Armour project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <dl class="project-modules">
+              <div>
+                <dt>Markets</dt>
+                <dd>Shared market APIs bring together ETF prices, fund profiles, and sector data. Users can screen funds and compare performance and technical indicators in interactive dashboards.</dd>
+              </div>
+              <div>
+                <dt>Portfolio</dt>
+                <dd>Users can adjust private portfolios, share strategies, and simulate following community portfolios. Multifactor analysis selects factors using holdings coverage and BIC, estimates exposures with monthly OLS, and shows factor contributions alongside historical replays and stress scenarios.</dd>
+              </div>
+              <div>
+                <dt>Structured Notes</dt>
+                <dd>A shared schema captures publicly specified ELN and FCN terms, including underlyings, coupons, and observation schedules. Interactive charts show cash flows, maturity payoffs, and event trees, with side-by-side comparisons of quotes from the same issuer.</dd>
+              </div>
+              <div>
+                <dt>Advisory Agent</dt>
+                <dd>The agent selects relevant market, portfolio, and note data for each research question. Session permissions govern access to private data. User-controlled memory, web search, and sandboxed computation support research reports with charts and verifiable citations.</dd>
+              </div>
+            </dl>
+          </details>
         </article>
         <article class="entry">
+          <svg class="project-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/projects.svg#tender-ai"/></svg>
           <p class="entry-meta">Document workflows</p>
           <h3>TenderAI</h3>
-          <p>I designed interactions and coordinated full-stack integration for a tool that drafts tenders and evaluates bids. Historical examples inform drafting, and reviewers can trace evaluations to source passages.</p>
+          <p>TenderAI brings tender drafting and bid evaluation into one workflow. Reviewers compare submissions against the requirements set in the tender and can trace assessments back to the source documents.</p>
+          <details class="project-details" name="site-projects">
+            <summary aria-label="TenderAI project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <dl class="project-modules">
+              <div>
+                <dt>Tender Generation</dt>
+                <dd>A structured brief drives section-by-section drafting. The historical tender knowledge base combines BM25 and vector retrieval to suggest references and form values. The draft remains editable, with a document agent that can revise selected passages.</dd>
+              </div>
+              <div>
+                <dt>Bid Evaluation</dt>
+                <dd>The evaluation workflow extracts qualifications and prices, matches bids against common tender requirements, and applies scoring criteria. Text matching and vector retrieval locate excerpts and page references in both documents, so reviewers can compare assessments with the evidence.</dd>
+              </div>
+            </dl>
+          </details>
         </article>
         <article class="entry">
+          <svg class="project-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/projects.svg#auto-esg"/></svg>
           <p class="entry-meta">Enterprise ESG</p>
           <h3>AutoESG</h3>
-          <p>I built an energy analysis workflow and report-editing tools, and led development of public-opinion monitoring. I also helped bring the ESG workflows together in a conversational assistant.</p>
+          <p>AutoESG is a workspace for preparing disclosures, evaluating company responses, and analyzing energy use and public coverage. The workflows are available through dedicated tools and a shared conversational interface.</p>
+          <details class="project-details" name="site-projects">
+            <summary aria-label="AutoESG project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <dl class="project-modules">
+              <div>
+                <dt>Smart ESG Rating</dt>
+                <dd>The rating module generates a disclosure questionnaire from the company’s industry and selected standards. It scores completed responses by indicator and ESG dimension, with explanations and supporting evidence. Interrupted scoring runs can resume.</dd>
+              </div>
+              <div>
+                <dt>Report Generator</dt>
+                <dd>Completed questionnaires become reviewable ESG reports with charts. In the built-in editor, reviewers can use AI assistance to revise selected passages.</dd>
+              </div>
+              <div>
+                <dt>Public Opinion Monitor</dt>
+                <dd>The monitor gathers company coverage from public news sources, deduplicates articles, and uses an LLM to assess sentiment and ESG risks. Reports link findings back to the original coverage.</dd>
+              </div>
+              <div>
+                <dt>Energy Analysis</dt>
+                <dd>The workflow standardizes energy bills and meter readings to diagnose changes in site-level consumption and peak demand. Computed findings and supporting charts feed into an energy analysis report.</dd>
+              </div>
+              <div>
+                <dt>Compliance Database</dt>
+                <dd>A shared library organizes ESG standards, clauses, and topics for questionnaires, scoring, and standards Q&amp;A. Clauses extracted from PDFs can be reviewed before they enter the library.</dd>
+              </div>
+              <div>
+                <dt>AutoESG Copilot</dt>
+                <dd>Copilot routes requests by intent to five workflows and tracks confirmed runs in task cards. For questions about ESG standards, it grounds answers in the standards library using vector and graph retrieval.</dd>
+              </div>
+            </dl>
+          </details>
         </article>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
         <h2 id="experience-title">Experience</h2>
         <article class="entry">
+          <svg class="affiliation-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/affiliations.svg#meituan"/></svg>
           <p class="entry-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
           <h3>Meituan</h3>
           <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
           <p>Built conversational features and integrated business services for Xiaomei, Meituan’s consumer AI assistant. Contributed to functional testing, A/B experiments, and full-stack prototypes.</p>
         </article>
         <article class="entry">
+          <svg class="affiliation-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/affiliations.svg#hkust"/></svg>
           <p class="entry-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
           <h3>HKUST Fok Ying Tung Research Institute</h3>
           <p class="entry-role">Engineer and Research Assistant Intern</p>
           <p>Built and deployed enterprise AI modules, coordinated development with undergraduate interns, and assisted with research experiments and data collection.</p>
         </article>
         <article class="entry">
+          <svg class="affiliation-mark" aria-hidden="true" width="28" height="28"><use href="assets/images/affiliations.svg#candy"/></svg>
           <p class="entry-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
           <h3>Candy Network Technology Studio</h3>
           <p class="entry-role">Engineer and Designer · Part-time</p>
