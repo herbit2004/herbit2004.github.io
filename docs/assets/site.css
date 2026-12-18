@@ -145,13 +145,32 @@ h1 span {
   white-space: nowrap;
 }
 
-.affiliation {
+.education-summary {
   max-width: 31rem;
   margin-top: 1.45rem;
+}
+
+.affiliation {
   color: var(--research);
   font-size: clamp(.96rem, 1.3vw, 1.13rem);
   font-weight: 650;
   line-height: 1.48;
+}
+
+.prior-education {
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .94rem;
+  line-height: 1.48;
+}
+
+.education-date {
+  display: inline-block;
+  margin-inline-start: .38em;
+  color: var(--muted);
+  font-size: .81rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .introduction {
@@ -308,9 +327,19 @@ h1 span {
 .column--research { --accent: var(--research); }
 .column--engineering { --accent: var(--engineering); }
 
-.background {
+.experience {
   --accent: var(--muted);
-  scroll-margin-top: 1.25rem;
+  padding-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.experience-list .entry {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: .35rem clamp(1rem, 3vw, 3rem);
+}
+
+.experience-list .entry-meta {
+  margin-block: .32rem 0;
 }
 
 h2 {
@@ -397,6 +426,8 @@ h3 {
   .hero { padding-block: 2.6rem 2.75rem; gap: 1.9rem; }
   .showcase { grid-template-columns: 1fr; gap: 1.85rem; }
   .entry { padding-block: 1.1rem 1.25rem; }
+  .experience-list .entry { grid-template-columns: minmax(0, 1fr); }
+  .experience-list .entry-meta { margin-block-start: 0; }
 }
 
 @media (max-width: 370px) {

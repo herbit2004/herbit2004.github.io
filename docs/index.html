@@ -42,7 +42,7 @@
       <span>He Wang</span>
     </a>
     <nav class="site-links" aria-label="Site links">
-      <a class="profile-link" href="#background">Background</a>
+      <a class="profile-link" href="#experience">Experience</a>
       <a class="profile-link" href="https://github.com/herbit2004">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -51,7 +51,14 @@
     <section class="hero" aria-labelledby="he-wang">
       <div class="hero-copy">
         <h1 id="he-wang">He Wang <span lang="zh-Hans">王赫</span></h1>
-        <p class="affiliation">MPhil student in Computer Science and Engineering at HKUST</p>
+        <div class="education-summary" role="group" aria-label="Education">
+          <p class="affiliation">MPhil student in Computer Science and Engineering at HKUST
+            <span class="education-date"><time datetime="2026-09">Sep 2026</time> – Present</span>
+          </p>
+          <p class="prior-education">Bachelor’s degree in Computer Science and Technology at Sun Yat-sen University
+            <span class="education-date"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></span>
+          </p>
+        </div>
         <p class="introduction">I study how language and multimodal models reason about visual information, and build software that brings AI into real workflows.</p>
         <nav class="jump-links" aria-label="Explore this page">
           <a href="#research">Research <span aria-hidden="true">↓</span></a>
@@ -109,37 +116,35 @@
       </section>
     </div>
 
-    <div class="showcase background" id="background" tabindex="-1">
-      <section class="column" aria-labelledby="education-title">
-        <h2 id="education-title">Education</h2>
-        <article class="entry">
-          <p class="entry-meta"><time datetime="2026-09">Sep 2026</time> – Present</p>
-          <h3>The Hong Kong University of Science and Technology</h3>
-          <p>MPhil in Computer Science and Engineering</p>
-        </article>
-        <article class="entry">
-          <p class="entry-meta"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></p>
-          <h3>Sun Yat-sen University</h3>
-          <p>Bachelor’s degree in Computer Science and Technology, School of Computer Science and Engineering</p>
-        </article>
-      </section>
-
-      <section class="column" aria-labelledby="internships-title">
-        <h2 id="internships-title">Internships</h2>
+    <section class="column experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
+      <h2 id="experience-title">Experience</h2>
+      <div class="experience-list">
         <article class="entry">
           <p class="entry-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
-          <h3>Meituan</h3>
-          <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
-          <p>Built conversational features and integrated business services for Xiaomei, Meituan’s consumer AI assistant. Contributed to functional testing, A/B experiments, and full-stack prototypes.</p>
+          <div>
+            <h3>Meituan</h3>
+            <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
+            <p>Built conversational features and integrated business services for Xiaomei, Meituan’s consumer AI assistant. Contributed to functional testing, A/B experiments, and full-stack prototypes.</p>
+          </div>
         </article>
         <article class="entry">
           <p class="entry-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
-          <h3>HKUST Fok Ying Tung Research Institute</h3>
-          <p class="entry-role">Engineer and Research Assistant Intern</p>
-          <p>Built and deployed enterprise AI modules, coordinated development with undergraduate interns, and assisted with research experiments and data collection.</p>
+          <div>
+            <h3>HKUST Fok Ying Tung Research Institute</h3>
+            <p class="entry-role">Engineer and Research Assistant Intern</p>
+            <p>Built and deployed enterprise AI modules, coordinated development with undergraduate interns, and assisted with research experiments and data collection.</p>
+          </div>
         </article>
-      </section>
-    </div>
+        <article class="entry">
+          <p class="entry-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
+          <div>
+            <h3>Candy Network Technology Studio</h3>
+            <p class="entry-role">Engineer and Designer · Part-time</p>
+            <p>Designed and released interactive Android home-screen themes in KLWP, combining touch interactions, motion, and live data visualizations.</p>
+          </div>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer frame">
