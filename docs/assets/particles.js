@@ -1,0 +1,244 @@
+(() => {
+  const canvas = document.querySelector('.ambient-particles');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
+  const pointer = { x: -1000, y: -1000 };
+  const edge = 24;
+  const turn = Math.PI * 2;
+  const ribbonWidth = .29;
+  let palette;
+  let width = 0;
+  let height = 0;
+  let particles = [];
+  let frame = 0;
+  let lastFrame = 0;
+  let elapsed = 0;
+  let dispersed = scrollProgress();
+
+  function scrollProgress() {
+    const progress = Math.min(1, Math.max(0, window.scrollY / 490));
+    return progress * progress * (3 - 2 * progress);
+  }
+
+  function refreshPalette() {
+    const style = getComputedStyle(canvas);
+    palette = [style.color, style.borderTopColor, style.outlineColor];
+  }
+
+  function ribbonAnchors() {
+    const count = width < 620 ? 225 : 500;
+
+    // Two turns cover both sides of the half-twisted cross-section.
+    return Array.from({ length: count }, () => ({
+      angle: Math.random() * 2 * turn,
+      cross: Math.random() * ribbonWidth,
+      speed: .1 + Math.random() * .33,
+    }));
+  }
+
+  function projectRibbon(angle, cross, view) {
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    const height = 1.2;
+    const separation = .57;
+    const cosSquared = cos * cos;
+    const curve = 1 + cosSquared;
+    const centerX = sin / curve;
+    const centerY = height * sin * cos / curve;
+
+    // The two passes through the center share a screen position but sit at
+    // different depths. Rotating the cross-section by half a turn joins the strip.
+    const dx = cos * (3 - cosSquared) / (curve * curve);
+    const dy = height * (3 * cosSquared - 1) / (curve * curve);
+    const dz = -separation * sin;
+    const planarLength = Math.hypot(dx, dy);
+    const tangentLength = Math.hypot(planarLength, dz);
+    const normalX = -dy / planarLength;
+    const normalY = dx / planarLength;
+    const halfTwist = angle / 2 + view.twist;
+    const across = cross * Math.cos(halfTwist);
+    const binormal = cross * Math.sin(halfTwist);
+    const tangentZ = dz / tangentLength;
+    const x = centerX + across * normalX - binormal * tangentZ * normalY;
+    const y = centerY + across * normalY + binormal * tangentZ * normalX;
+    const depth = separation * cos + binormal * planarLength / tangentLength;
+    const perspective = view.size / (1 - depth * .14);
+    const underpass = cos < 0 ? Math.max(0, 1 - Math.abs(centerX) / .22) : 0;
+
+    return {
+      x: view.x + perspective * (x * view.cosRoll - y * view.sinRoll),
+      y: view.y + perspective * .78 * (x * view.sinRoll + y * view.cosRoll),
+      depth,
+      underpass,
+    };
+  }
+
+  function createParticle(anchor) {
+    return {
+      anchor,
+      x: 0,
+      y: 0,
+      track: Math.random() * height,
+      offset: Math.random(),
+      phase: Math.random() * Math.PI * 2,
+      deflectionX: 0,
+      deflectionY: 0,
+      speed: 6 + Math.random() * 16,
+      radius: .65 + Math.random() * .76,
+      alpha: .13 + Math.random() * .19,
+      color: Math.floor(Math.random() * palette.length),
+    };
+  }
+
+  function resize() {
+    if (reducedMotion.matches) return;
+
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const scale = Math.min(devicePixelRatio || 1, 1.5);
+    width = bounds.width;
+    height = bounds.height;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    refreshPalette();
+
+    const count = Math.min(205, Math.max(58, Math.round(width * height / 7000)));
+    particles = ribbonAnchors().map(createParticle).concat(
+      Array.from({ length: count }, () => createParticle()),
+    );
+    schedule();
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (lastFrame && now - lastFrame < 29) {
+      schedule();
+      return;
+    }
+
+    const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .07) : 0;
+    lastFrame = now;
+    elapsed += delta;
+    dispersed += (scrollProgress() - dispersed) * (1 - Math.exp(-9 * delta));
+    const roll = -.075 + Math.sin(elapsed * .14) * .06;
+    const compact = width < 620;
+    const topScale = 1 + (compact ? .12 : .18) * (1 - dispersed) ** 2;
+    const view = {
+      x: width / 2,
+      y: Math.min(height * .37, compact ? 246 : 290) - window.scrollY * .37,
+      size: Math.min(width * .34, height * .26, 232) * topScale,
+      twist: .25 + Math.sin(elapsed * .16) * .19,
+      sinRoll: Math.sin(roll),
+      cosRoll: Math.cos(roll),
+      repelEase: 1 - Math.exp(-delta * 15),
+      settleEase: 1 - Math.exp(-delta * 6),
+    };
+    context.clearRect(0, 0, width, height);
+    for (const particle of particles) drawParticle(particle, view);
+    if (width >= 760 && dispersed > .94) drawLinks();
+    schedule();
+  }
+
+  function drawParticle(particle, view) {
+    const trackWidth = width + edge * 2;
+    const drift = (particle.offset * trackWidth + elapsed * particle.speed) % trackWidth;
+    const phase = elapsed * .44 + particle.phase;
+    const flowX = drift - edge;
+    const flowY = particle.track + Math.sin(phase) * 20;
+    const { anchor } = particle;
+    let x = flowX;
+    let y = flowY;
+    let radius = particle.radius;
+    let opacity = particle.alpha;
+    if (anchor && dispersed < .995) {
+      const angle = anchor.angle + elapsed * anchor.speed + Math.sin(phase) * .14;
+      const room = Math.min(anchor.cross, ribbonWidth - anchor.cross);
+      const across = anchor.cross + Math.cos(phase * .7) * room * .14;
+      const ribbon = projectRibbon(angle, across, view);
+      x = ribbon.x + (flowX - ribbon.x) * dispersed;
+      y = ribbon.y + (flowY - ribbon.y) * dispersed;
+      radius *= 1 + Math.max(0, ribbon.depth) * .35 * (1 - dispersed);
+      opacity += (.36 + ribbon.depth * .25) * (1 - dispersed);
+      opacity *= 1 - .91 * Math.sqrt(ribbon.underpass) * (1 - dispersed);
+    }
+
+    const dx = x - pointer.x;
+    const dy = y - pointer.y;
+    const distance = Math.hypot(dx, dy);
+    const radiusOfInfluence = 142;
+    const falloff = Math.max(0, 1 - distance / radiusOfInfluence);
+    const push = 66 * falloff ** 1.45;
+    const ease = falloff > 0 ? view.repelEase : view.settleEase;
+    const directionX = distance > 0 ? dx / distance : Math.cos(particle.phase);
+    const directionY = distance > 0 ? dy / distance : Math.sin(particle.phase);
+    particle.deflectionX += (directionX * push - particle.deflectionX) * ease;
+    particle.deflectionY += (directionY * push - particle.deflectionY) * ease;
+    x += particle.deflectionX;
+    y += particle.deflectionY;
+    particle.x = x;
+    particle.y = y;
+
+    context.fillStyle = palette[particle.color];
+    context.globalAlpha = opacity;
+    context.beginPath();
+    context.arc(x, y, radius, 0, turn);
+    context.fill();
+  }
+
+  function drawLinks() {
+    const linkDistance = 62;
+    context.strokeStyle = palette[1];
+    context.lineWidth = .55;
+    for (let index = 0; index < particles.length; index += 10) {
+      const point = particles[index];
+      for (let neighbor = index + 10; neighbor < particles.length; neighbor += 10) {
+        const next = particles[neighbor];
+        const distance = Math.hypot(point.x - next.x, point.y - next.y);
+        if (distance >= linkDistance) continue;
+
+        context.globalAlpha = .12 * (1 - distance / linkDistance) * dispersed;
+        context.beginPath();
+        context.moveTo(point.x, point.y);
+        context.lineTo(next.x, next.y);
+        context.stroke();
+      }
+    }
+  }
+
+  function schedule() {
+    if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(draw);
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastFrame = 0;
+  }
+
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+  }, { passive: true });
+  root.addEventListener('pointerleave', () => {
+    pointer.x = -1000;
+    pointer.y = -1000;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else schedule();
+  });
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) stop();
+    else resize();
+  });
+  systemTheme.addEventListener('change', refreshPalette);
+  new MutationObserver(refreshPalette).observe(root, { attributeFilter: ['data-theme'] });
+  resize();
+})();

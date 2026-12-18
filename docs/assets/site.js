@@ -1,4 +1,5 @@
 const header = document.querySelector('.site-header');
+const headerBar = header.querySelector('.header-bar');
 const progress = header.querySelector('.reading-progress span');
 const links = Array.from(header.querySelectorAll('.site-links a'), (link) => ({
   link,
@@ -7,8 +8,11 @@ const links = Array.from(header.querySelectorAll('.site-links a'), (link) => ({
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeToggle = header.querySelector('.theme-toggle');
+const languageLink = header.querySelector('.locale-switch a');
+const languagePage = new URL(languageLink.href);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const root = document.documentElement;
+const ambience = document.querySelector('.site-ambience');
 
 function syncThemeControls() {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
@@ -38,6 +42,10 @@ syncThemeControls();
 themeToggle.hidden = false;
 
 let frameId = 0;
+let floating = false;
+let headerFold = 0;
+let readingFraction = 0;
+let currentLink = null;
 
 function updateReadingPosition() {
   frameId = 0;
@@ -46,13 +54,11 @@ function updateReadingPosition() {
   const top = Math.max(0, page.scrollTop);
   const remaining = page.scrollHeight - page.clientHeight;
   const fraction = remaining > 0 ? Math.min(1, top / remaining) : 0;
-  const floating = top > 32;
-
-  header.classList.toggle('is-floating', floating);
-  progress.style.setProperty('--reading-progress', fraction);
+  const nextFloating = top > (floating ? 20 : 36);
+  const nextFold = motionPreference.matches ? Number(nextFloating) : Math.min(1, top / 160);
 
   let activeLink = null;
-  if (floating) {
+  if (nextFloating) {
     const readingLine = header.getBoundingClientRect().bottom + 24;
     for (const { link, section } of links) {
       if (section.getBoundingClientRect().top <= readingLine) activeLink = link;
@@ -61,12 +67,23 @@ function updateReadingPosition() {
     if (fraction >= 0.998) activeLink = links[links.length - 1].link;
   }
 
-  for (const { link } of links) {
-    if (link === activeLink) {
-      if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
-    } else {
-      link.removeAttribute('aria-current');
-    }
+  floating = nextFloating;
+  if (nextFold !== headerFold) {
+    headerFold = nextFold;
+    headerBar.style.setProperty('--header-fold', headerFold);
+  }
+  if (fraction !== readingFraction) {
+    readingFraction = fraction;
+    progress.style.setProperty('--reading-progress', fraction);
+    ambience.style.setProperty('--ambient-scroll', fraction);
+  }
+
+  if (activeLink !== currentLink) {
+    currentLink?.removeAttribute('aria-current');
+    activeLink?.setAttribute('aria-current', 'location');
+    currentLink = activeLink;
+    languagePage.hash = activeLink?.hash ?? '';
+    languageLink.href = languagePage.href;
   }
 }
 
@@ -78,6 +95,7 @@ window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
 window.addEventListener('resize', scheduleReadingPosition, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);
 window.addEventListener('pageshow', scheduleReadingPosition);
+motionPreference.addEventListener('change', scheduleReadingPosition);
 
 if ('ResizeObserver' in window) {
   new ResizeObserver(scheduleReadingPosition).observe(document.querySelector('main'));
@@ -85,10 +103,14 @@ if ('ResizeObserver' in window) {
 
 updateReadingPosition();
 
-if ('IntersectionObserver' in window) {
+if ('IntersectionObserver' in window && !CSS.supports('animation-timeline: view()')) {
   const items = document.querySelectorAll('.site-section > h2, .site-section > .entry');
 
-  const reveals = new IntersectionObserver((changes, observer) => {
+  const reveals = new IntersectionObserver((changes) => {
+    for (const { target, isIntersecting } of changes) {
+      if (!isIntersecting) target.classList.remove('section-arrival');
+    }
+
     const entering = changes
       .filter((change) => change.isIntersecting)
       .sort((first, next) => first.boundingClientRect.top - next.boundingClientRect.top);
@@ -98,7 +120,6 @@ if ('IntersectionObserver' in window) {
         target.style.setProperty('--entry-delay', Math.min(index, 3) * 60 + 'ms');
         target.classList.add('section-arrival');
       }
-      observer.unobserve(target);
     });
   }, { rootMargin: '0px 0px -10% 0px' });
 
