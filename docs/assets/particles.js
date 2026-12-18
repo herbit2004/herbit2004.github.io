@@ -4,7 +4,6 @@
   if (!context) return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
   const pointer = { x: -1000, y: -1000 };
   const edge = 24;
@@ -123,8 +122,8 @@
 
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .07) : 0;
     lastFrame = now;
-    elapsed += delta;
     dispersed += (scrollProgress() - dispersed) * (1 - Math.exp(-9 * delta));
+    elapsed += delta * (.6 + .4 * dispersed);
     const roll = -.075 + Math.sin(elapsed * .1) * .06;
     const compact = width < 620;
     const topScale = 1 + (compact ? .14 : .26) * (1 - dispersed) ** 2;
@@ -238,7 +237,6 @@
     if (reducedMotion.matches) stop();
     else resize();
   });
-  systemTheme.addEventListener('change', refreshPalette);
   new MutationObserver(refreshPalette).observe(root, { attributeFilter: ['data-theme'] });
   resize();
 })();

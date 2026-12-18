@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-Hans" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
   <meta property="og:title" content="王赫（He Wang）｜香港科技大学计算机科学与工程">
   <meta property="og:description" content="王赫（He Wang）的研究、AI 应用项目与工作经历。">
   <meta property="og:url" content="https://herbit2004.github.io/zh/">
-  <meta name="theme-color" content="#f8f6ef">
+  <meta name="theme-color" content="#141c1a">
   <script>
     try {
       const theme = localStorage.getItem('homepage-theme');
@@ -22,9 +22,9 @@
   </script>
   <link rel="icon" href="../assets/images/favicon.png?v=5" type="image/png" sizes="64x64">
   <link rel="icon" href="../assets/images/favicon.svg?v=5" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../assets/site.css?v=4">
-  <script src="../assets/site.js?v=2" defer></script>
-  <script src="../assets/particles.js?v=2" defer></script>
+  <link rel="stylesheet" href="../assets/site.css?v=11">
+  <script src="../assets/site.js?v=5" defer></script>
+  <script src="../assets/particles.js?v=4" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -118,35 +118,42 @@
         <li class="timeline-row" data-brand="hkust">
           <span class="education-date timeline-meta"><time datetime="2026-09">2026年9月</time>至今</span>
           <div class="education-copy">
-            <a class="education-link" href="https://hkust.edu.hk/zh-hans">香港科技大学</a>
+            <a class="education-link" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans">香港科技大学</a>
             <p>计算机科学与工程 · MPhil</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#hkust"/></svg>
+          <a class="timeline-identity" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans" aria-label="香港科技大学官网">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#hkust"/></svg>
             <span>HKUST</span>
-          </span>
+          </a>
         </li>
         <li class="timeline-row" data-brand="sysu">
           <span class="education-date timeline-meta"><time datetime="2022-09">2022年9月</time> – <time datetime="2026-06">2026年6月</time></span>
           <div class="education-copy">
-            <a class="education-link" href="https://www.sysu.edu.cn/">中山大学</a>
+            <a class="education-link" data-link-pair="organization" href="https://www.sysu.edu.cn/">中山大学</a>
             <p>计算机科学与技术 · 本科</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#sysu"/></svg>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.sysu.edu.cn/" aria-label="中山大学官网">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#sysu"/></svg>
             <span>SYSU</span>
-          </span>
+          </a>
         </li>
       </ol>
     </section>
 
     <div class="sections">
       <section id="research" class="site-section site-section--research" aria-labelledby="research-title" tabindex="-1">
-        <h2 id="research-title">研究成果</h2>
+        <h2 id="research-title"><span>研究成果</span></h2>
         <article class="entry publication-entry">
           <p class="entry-meta">AAAI 2027 Main Technical Track · 已录用</p>
           <h3 lang="en">Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs</h3>
           <p class="entry-byline"><span>Hongyu Luo,</span> <strong>He Wang,</strong> <span>Huihao Jing,</span> <span>Hong Ting Tsang,</span> <span>Yuxuan Liu,</span> <span>Wuganjing Song,</span> <span>Yauwai Yim,</span> <span>Chunyang Li,</span> <span>Yangqiu Song</span></p>
+          <figure class="publication-figure">
+            <a class="publication-thumbnail publication-thumbnail--ekphrasis" href="../assets/images/ekphrasis-figure-1.png" aria-label="查看 Ekphrasis 论文图 1 完整原图">
+              <span class="publication-crop">
+                <img src="../assets/images/ekphrasis-figure-1.png" width="5716" height="1678" alt="Ekphrasis 的环形覆盖图，展示视觉构思任务及实用性、表现力和新颖性三个维度。">
+              </span>
+            </a>
+          </figure>
           <p>研究构建了包含 400 项任务的评测基准，衡量纯文本模型在图像生成前提出视觉构想的能力。我参与了部分实验设计和人工评估。</p>
           <a class="entry-link" href="https://arxiv.org/abs/2608.06967v2" aria-label="在 arXiv 阅读 Ekphrasis 论文">阅读论文 <span aria-hidden="true">↗</span></a>
           <details class="entry-details" name="site-publications">
@@ -161,6 +168,11 @@
           <p class="entry-meta">本科毕业设计 · 2026</p>
           <h3>面向多模态大模型的流程图数据集构建与理解评测研究</h3>
           <p class="entry-byline"><strong>He Wang</strong></p>
+          <figure class="publication-figure">
+            <a class="publication-thumbnail publication-thumbnail--flowsight" href="../assets/images/flowsight-pilot-006.png" aria-label="查看 FlowSight 预实验样本完整架构图">
+              <img src="../assets/images/flowsight-pilot-006.png" width="1356" height="861" alt="FlowSight 预实验样本的架构图，包含数据层、分析引擎及输出。">
+            </a>
+          </figure>
           <p>构建了 FlowSight 流程图理解数据集和评测基准，通过移除熟悉的语义线索或引入与图示冲突的信息，检验多模态模型的读图能力。</p>
           <a class="entry-link" href="https://github.com/herbit2004/FlowSight-Dataset" aria-label="在 GitHub 查看 FlowSight 数据集">查看数据集 <span aria-hidden="true">↗</span></a>
           <details class="entry-details" name="site-publications">
@@ -174,7 +186,7 @@
       </section>
 
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
-        <h2 id="projects-title">项目</h2>
+        <h2 id="projects-title"><span>项目</span></h2>
         <article class="entry timeline-row" data-brand="king-armour">
           <p class="entry-meta timeline-meta"><time datetime="2026-05">2026年5月</time>至今</p>
           <div class="project-heading">
@@ -279,43 +291,43 @@
         </article>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
-        <h2 id="experience-title">经历</h2>
+        <h2 id="experience-title"><span>经历</span></h2>
         <article class="entry timeline-row" data-brand="meituan">
           <p class="entry-meta timeline-meta"><time datetime="2026-01">2026年1月</time> – <time datetime="2026-03">3月</time></p>
-          <h3>美团</h3>
-          <span class="timeline-identity timeline-identity--stack" aria-hidden="true">
-            <span class="timeline-brand">
-              <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#meituan"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.meituan.com/">美团</a></h3>
+          <span class="timeline-identity timeline-identity--stack">
+            <a class="timeline-brand" data-link-pair="organization" href="https://www.meituan.com/">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#meituan"/></svg>
               <span>美团</span>
-            </span>
-            <span class="timeline-brand">
-              <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg?v=2#xiaomei"/></svg>
+            </a>
+            <a class="timeline-brand" data-link-pair="app" href="https://apps.apple.com/cn/app/id6748377336" aria-label="在 App Store 查看小美">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg?v=2#xiaomei"/></svg>
               <span>小美</span>
-            </span>
+            </a>
           </span>
           <p class="entry-role">Agent 研发工程师（实习）· Beam-RD</p>
           <ul class="experience-notes" role="list">
-            <li><strong>业务需求开发</strong>　参与美团面向消费者的 AI 生活助手「小美」研发，负责对话功能开发与业务服务接入。</li>
+            <li><strong>业务需求开发</strong>　参与美团面向消费者的 AI 生活助手「<a data-link-pair="app" href="https://apps.apple.com/cn/app/id6748377336">小美</a>」研发，负责对话功能开发与业务服务接入。</li>
             <li><strong>小团队端到端探索</strong>　参与跨职能小团队的「超级个体」开发实践，在同一团队内推进 Agent 新功能的需求识别、产品与交互设计、全栈原型开发和试点验证。</li>
           </ul>
         </article>
         <article class="entry timeline-row" data-brand="hkust">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">2025年9月</time> – <time datetime="2025-12">12月</time></p>
-          <h3>香港科技大学霍英东研究院</h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#hkust"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.fytri.cn/">香港科技大学霍英东研究院</a></h3>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.fytri.cn/">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#hkust"/></svg>
             <span>霍英东研究院</span>
-          </span>
+          </a>
           <p class="entry-role">工程师、研究助理（实习）</p>
           <p>带领团队交付企业级 AI 模块。将复杂工作流拆分为接口明确、可并行开发的模块，并负责系统联调和生产上线。另协助开展研究实验和数据采集。</p>
         </article>
         <article class="entry timeline-row" data-brand="candy">
           <p class="entry-meta timeline-meta"><time datetime="2020-02">2020年2月</time> – <time datetime="2025-06">2025年6月</time></p>
-          <h3><a class="organization-link" href="https://www.tgcday.com/">绍兴市越城区糖果网络技术工作室</a></h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#candy"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.tgcday.com/">绍兴市越城区糖果网络技术工作室</a></h3>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.tgcday.com/">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#candy"/></svg>
             <span>糖果城</span>
-          </span>
+          </a>
           <p class="entry-role">工程师、设计师（兼职）</p>
           <p>设计、开发并发布多套 Android 交互式桌面主题，基于 KLWP 实现触控交互、动效和实时数据可视化。</p>
           <p>以「赫比特人」署名发布，部分作品为合作设计。作品累计下载数万次，付费用户数千。</p>

@@ -7,7 +7,6 @@ const links = Array.from(indexScroller.querySelectorAll('a'), (link) => ({
   section: document.getElementById(link.hash.slice(1)),
 }));
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeToggle = header.querySelector('.theme-toggle');
 const languageLink = header.querySelector('a.locale-switch, .locale-switch a');
 const languagePage = new URL(languageLink.href);
@@ -16,7 +15,7 @@ const root = document.documentElement;
 const ambience = document.querySelector('.site-ambience');
 
 function syncThemeControls() {
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
+  const dark = root.dataset.theme === 'dark';
   themeToggle.setAttribute('aria-pressed', String(dark));
   themeColor.content = getComputedStyle(document.body).backgroundColor;
 }
@@ -38,7 +37,6 @@ themeToggle.addEventListener('click', () => {
   document.startViewTransition(() => applyTheme(theme));
 });
 
-systemTheme.addEventListener('change', syncThemeControls);
 syncThemeControls();
 themeToggle.hidden = false;
 
@@ -119,25 +117,27 @@ if ('ResizeObserver' in window) {
 
 updateReadingPosition();
 
-if ('IntersectionObserver' in window && !CSS.supports('animation-timeline: view()')) {
-  const items = document.querySelectorAll('.site-section > h2, .site-section > .entry');
+if ('IntersectionObserver' in window) {
+  const items = document.querySelectorAll(
+    '.hero, .education-timeline > .timeline-row, .site-section > :is(h2, .entry)'
+  );
 
   const reveals = new IntersectionObserver((changes) => {
     for (const { target, isIntersecting } of changes) {
       if (!isIntersecting) target.classList.remove('section-arrival');
     }
 
+    if (motionPreference.matches) return;
+
     const entering = changes
       .filter((change) => change.isIntersecting)
       .sort((first, next) => first.boundingClientRect.top - next.boundingClientRect.top);
 
     entering.forEach(({ target }, index) => {
-      if (!motionPreference.matches) {
-        target.style.setProperty('--entry-delay', Math.min(index, 3) * 60 + 'ms');
-        target.classList.add('section-arrival');
-      }
+      target.style.setProperty('--arrival-delay', Math.min(index, 3) * 55 + 'ms');
+      target.classList.add('section-arrival');
     });
-  }, { rootMargin: '0px 0px -10% 0px' });
+  });
 
   items.forEach((item) => reveals.observe(item));
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
   <meta property="og:title" content="He Wang (王赫) | HKUST CSE">
   <meta property="og:description" content="Research in visual reasoning and multimodal evaluation, alongside selected projects in applied AI and software engineering.">
   <meta property="og:url" content="https://herbit2004.github.io/">
-  <meta name="theme-color" content="#f8f6ef">
+  <meta name="theme-color" content="#141c1a">
   <script>
     try {
       const theme = localStorage.getItem('homepage-theme');
@@ -22,9 +22,9 @@
   </script>
   <link rel="icon" href="assets/images/favicon.png?v=5" type="image/png" sizes="64x64">
   <link rel="icon" href="assets/images/favicon.svg?v=5" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="assets/site.css?v=4">
-  <script src="assets/site.js?v=2" defer></script>
-  <script src="assets/particles.js?v=2" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=11">
+  <script src="assets/site.js?v=5" defer></script>
+  <script src="assets/particles.js?v=4" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -60,7 +60,7 @@
       </a>
       <div class="site-index">
         <nav class="site-links" aria-label="Page index">
-          <a href="#research">Publications</a>
+          <a href="#research">Research</a>
           <a href="#projects">Projects</a>
           <a href="#experience">Experience</a>
         </nav>
@@ -118,35 +118,42 @@
         <li class="timeline-row" data-brand="hkust">
           <span class="education-date timeline-meta"><time datetime="2026-09">Sep 2026</time> – Present</span>
           <div class="education-copy">
-            <a class="education-link" href="https://hkust.edu.hk/">HKUST</a>
+            <a class="education-link" data-link-pair="organization" href="https://hkust.edu.hk/">The Hong Kong University of Science and Technology</a>
             <p>MPhil in Computer Science and Engineering</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#hkust"/></svg>
+          <a class="timeline-identity" data-link-pair="organization" href="https://hkust.edu.hk/">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#hkust"/></svg>
             <span>HKUST</span>
-          </span>
+          </a>
         </li>
         <li class="timeline-row" data-brand="sysu">
           <span class="education-date timeline-meta"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></span>
           <div class="education-copy">
-            <a class="education-link" href="https://www.sysu.edu.cn/sysuen/">Sun Yat-sen University</a>
+            <a class="education-link" data-link-pair="organization" href="https://www.sysu.edu.cn/sysuen/">Sun Yat-sen University</a>
             <p>Bachelor’s degree in Computer Science and Technology</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#sysu"/></svg>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.sysu.edu.cn/sysuen/" aria-label="Sun Yat-sen University website">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#sysu"/></svg>
             <span>SYSU</span>
-          </span>
+          </a>
         </li>
       </ol>
     </section>
 
     <div class="sections">
       <section id="research" class="site-section site-section--research" aria-labelledby="research-title" tabindex="-1">
-        <h2 id="research-title">Publications</h2>
+        <h2 id="research-title"><span>Research</span></h2>
         <article class="entry publication-entry">
           <p class="entry-meta">AAAI 2027 Main Technical Track · Accepted</p>
           <h3>Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs</h3>
           <p class="entry-byline"><span>Hongyu Luo,</span> <strong>He Wang,</strong> <span>Huihao Jing,</span> <span>Hong Ting Tsang,</span> <span>Yuxuan Liu,</span> <span>Wuganjing Song,</span> <span>Yauwai Yim,</span> <span>Chunyang Li,</span> <span>Yangqiu Song</span></p>
+          <figure class="publication-figure">
+            <a class="publication-thumbnail publication-thumbnail--ekphrasis" href="assets/images/ekphrasis-figure-1.png" aria-label="View Ekphrasis Figure 1 in full">
+              <span class="publication-crop">
+                <img src="assets/images/ekphrasis-figure-1.png" width="5716" height="1678" alt="The Ekphrasis wheel maps visual ideation tasks and the dimensions of usefulness, expressiveness, and novelty.">
+              </span>
+            </a>
+          </figure>
           <p>We built a 400-task benchmark for visual ideas proposed by text-only models before image generation. I contributed to experiment design and human evaluation.</p>
           <a class="entry-link" href="https://arxiv.org/abs/2608.06967v2" aria-label="Read the Ekphrasis paper on arXiv">Read the paper <span aria-hidden="true">↗</span></a>
           <details class="entry-details" name="site-publications">
@@ -161,7 +168,12 @@
           <p class="entry-meta">Undergraduate thesis · 2026</p>
           <h3>Building a Flowchart Dataset and Benchmarking Flowchart Understanding in Multimodal Large Language Models</h3>
           <p class="entry-byline"><strong>He Wang</strong></p>
-          <p>I built FlowSight, a dataset and benchmark for flowchart understanding. It tests how multimodal models read diagrams when familiar cues are removed or changed to conflict with the chart.</p>
+          <figure class="publication-figure">
+            <a class="publication-thumbnail publication-thumbnail--flowsight" href="assets/images/flowsight-pilot-006.png" aria-label="View the full FlowSight pilot diagram">
+              <img src="assets/images/flowsight-pilot-006.png" width="1356" height="861" alt="An architecture diagram from the FlowSight pilot, showing a data layer, an analysis engine, and its outputs.">
+            </a>
+          </figure>
+          <p>FlowSight: a dataset and benchmark for flowchart understanding. It tests how multimodal models read diagrams when familiar cues are removed or changed to conflict with the chart.</p>
           <a class="entry-link" href="https://github.com/herbit2004/FlowSight-Dataset" aria-label="View the FlowSight dataset on GitHub">View the dataset <span aria-hidden="true">↗</span></a>
           <details class="entry-details" name="site-publications">
             <summary aria-label="FlowSight flowchart understanding abstract"><span class="details-open">Abstract</span><span class="details-close">Close</span></summary>
@@ -174,7 +186,7 @@
       </section>
 
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
-        <h2 id="projects-title">Projects</h2>
+        <h2 id="projects-title"><span>Projects</span></h2>
         <article class="entry timeline-row" data-brand="king-armour">
           <p class="entry-meta timeline-meta"><time datetime="2026-05">May 2026</time> – Present</p>
           <div class="project-heading">
@@ -279,43 +291,43 @@
         </article>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
-        <h2 id="experience-title">Experience</h2>
+        <h2 id="experience-title"><span>Experience</span></h2>
         <article class="entry timeline-row" data-brand="meituan">
           <p class="entry-meta timeline-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
-          <h3>Meituan</h3>
-          <span class="timeline-identity timeline-identity--stack" aria-hidden="true">
-            <span class="timeline-brand">
-              <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#meituan"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">Meituan</a></h3>
+          <span class="timeline-identity timeline-identity--stack">
+            <a class="timeline-brand" data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#meituan"/></svg>
               <span>Meituan</span>
-            </span>
-            <span class="timeline-brand">
-              <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg?v=2#xiaomei"/></svg>
+            </a>
+            <a class="timeline-brand" data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336" aria-label="Xiaomei on the App Store">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg?v=2#xiaomei"/></svg>
               <span>Xiaomei</span>
-            </span>
+            </a>
           </span>
           <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
           <ul class="experience-notes" role="list">
-            <li><strong>Product engineering.</strong> Built conversational features and integrated Meituan services for Xiaomei, the company’s consumer AI assistant.</li>
+            <li><strong>Product engineering.</strong> Built conversational features and integrated Meituan services for <a data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336">Xiaomei</a>, the company’s consumer AI assistant.</li>
             <li><strong>End-to-end agent development.</strong> In a small cross-functional team, explored an AI-assisted development model that combined needs assessment, product and interaction design, full-stack prototyping, and pilot testing.</li>
           </ul>
         </article>
         <article class="entry timeline-row" data-brand="hkust">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
-          <h3>HKUST Fok Ying Tung Research Institute</h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#hkust"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.fytri.cn/?l=en">HKUST Fok Ying Tung Research Institute</a></h3>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.fytri.cn/?l=en" aria-label="HKUST Fok Ying Tung Research Institute website">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#hkust"/></svg>
             <span>FYTRI</span>
-          </span>
+          </a>
           <p class="entry-role">Engineer and Research Assistant Intern</p>
           <p>Led a development team delivering enterprise AI modules. Defined module interfaces and split complex workflows into parallel development tasks, then managed system integration and production rollout. Also supported research experiments and data collection.</p>
         </article>
         <article class="entry timeline-row" data-brand="candy">
           <p class="entry-meta timeline-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
-          <h3><a class="organization-link" href="https://www.tgcday.com/">Candy Network Technology Studio</a></h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#candy"/></svg>
+          <h3><a data-link-pair="organization" href="https://www.tgcday.com/">Candy Network Technology Studio</a></h3>
+          <a class="timeline-identity" data-link-pair="organization" href="https://www.tgcday.com/" aria-label="Candy Network Technology Studio website">
+            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#candy"/></svg>
             <span lang="zh-Hans">糖果城</span>
-          </span>
+          </a>
           <p class="entry-role">Engineer and Designer · Part-time</p>
           <p>Designed and released interactive Android home-screen themes in KLWP, combining touch interactions, motion, and live data visualizations.</p>
           <p>Released works under the name <span lang="zh-Hans">赫比特人</span>, including collaborations. The works reached tens of thousands of downloads and thousands of paying users.</p>
