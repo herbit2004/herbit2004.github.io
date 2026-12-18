@@ -30,13 +30,13 @@
   }
 
   function ribbonAnchors() {
-    const count = width < 620 ? 225 : 500;
+    const count = width < 620 ? 315 : 760;
 
     // Two turns cover both sides of the half-twisted cross-section.
     return Array.from({ length: count }, () => ({
       angle: Math.random() * 2 * turn,
       cross: Math.random() * ribbonWidth,
-      speed: .1 + Math.random() * .33,
+      speed: .075 + Math.random() * .23,
     }));
   }
 
@@ -87,7 +87,7 @@
       phase: Math.random() * Math.PI * 2,
       deflectionX: 0,
       deflectionY: 0,
-      speed: 6 + Math.random() * 16,
+      speed: 4.5 + Math.random() * 11.5,
       radius: .65 + Math.random() * .76,
       alpha: .13 + Math.random() * .19,
       color: Math.floor(Math.random() * palette.length),
@@ -125,14 +125,14 @@
     lastFrame = now;
     elapsed += delta;
     dispersed += (scrollProgress() - dispersed) * (1 - Math.exp(-9 * delta));
-    const roll = -.075 + Math.sin(elapsed * .14) * .06;
+    const roll = -.075 + Math.sin(elapsed * .1) * .06;
     const compact = width < 620;
-    const topScale = 1 + (compact ? .12 : .18) * (1 - dispersed) ** 2;
+    const topScale = 1 + (compact ? .14 : .26) * (1 - dispersed) ** 2;
     const view = {
       x: width / 2,
       y: Math.min(height * .37, compact ? 246 : 290) - window.scrollY * .37,
-      size: Math.min(width * .34, height * .26, 232) * topScale,
-      twist: .25 + Math.sin(elapsed * .16) * .19,
+      size: Math.min(Math.min(width * .34, height * .27, 245) * topScale, width * .385),
+      twist: .25 + Math.sin(elapsed * .12) * .19,
       sinRoll: Math.sin(roll),
       cosRoll: Math.cos(roll),
       repelEase: 1 - Math.exp(-delta * 15),
@@ -147,7 +147,7 @@
   function drawParticle(particle, view) {
     const trackWidth = width + edge * 2;
     const drift = (particle.offset * trackWidth + elapsed * particle.speed) % trackWidth;
-    const phase = elapsed * .44 + particle.phase;
+    const phase = elapsed * .35 + particle.phase;
     const flowX = drift - edge;
     const flowY = particle.track + Math.sin(phase) * 20;
     const { anchor } = particle;

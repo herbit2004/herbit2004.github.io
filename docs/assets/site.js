@@ -9,7 +9,7 @@ const links = Array.from(indexScroller.querySelectorAll('a'), (link) => ({
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeToggle = header.querySelector('.theme-toggle');
-const languageLink = header.querySelector('.locale-switch');
+const languageLink = header.querySelector('a.locale-switch, .locale-switch a');
 const languagePage = new URL(languageLink.href);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const root = document.documentElement;
