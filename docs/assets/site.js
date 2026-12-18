@@ -1,14 +1,15 @@
 const header = document.querySelector('.site-header');
 const headerBar = header.querySelector('.header-bar');
 const progress = header.querySelector('.reading-progress span');
-const links = Array.from(header.querySelectorAll('.site-links a'), (link) => ({
+const indexScroller = header.querySelector('.site-links');
+const links = Array.from(indexScroller.querySelectorAll('a'), (link) => ({
   link,
   section: document.getElementById(link.hash.slice(1)),
 }));
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeToggle = header.querySelector('.theme-toggle');
-const languageLink = header.querySelector('.locale-switch a');
+const languageLink = header.querySelector('.locale-switch');
 const languagePage = new URL(languageLink.href);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const root = document.documentElement;
@@ -47,6 +48,18 @@ let headerFold = 0;
 let readingFraction = 0;
 let currentLink = null;
 
+function revealIndexLink(link) {
+  const { clientWidth, scrollWidth, scrollLeft } = indexScroller;
+  if (scrollWidth <= clientWidth) return;
+
+  const start = link.offsetLeft;
+  const end = start + link.offsetWidth;
+  const target = Math.max(end - clientWidth, Math.min(start, scrollLeft));
+  if (target !== scrollLeft) {
+    indexScroller.scrollTo({ left: target, behavior: motionPreference.matches ? 'instant' : 'smooth' });
+  }
+}
+
 function updateReadingPosition() {
   frameId = 0;
 
@@ -80,8 +93,11 @@ function updateReadingPosition() {
 
   if (activeLink !== currentLink) {
     currentLink?.removeAttribute('aria-current');
-    activeLink?.setAttribute('aria-current', 'location');
     currentLink = activeLink;
+    if (activeLink) {
+      activeLink.setAttribute('aria-current', 'location');
+      revealIndexLink(activeLink);
+    }
     languagePage.hash = activeLink?.hash ?? '';
     languageLink.href = languagePage.href;
   }

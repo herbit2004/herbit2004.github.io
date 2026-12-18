@@ -58,18 +58,19 @@
         <span class="site-name">He Wang</span>
         <span class="site-initials" aria-hidden="true">HW</span>
       </a>
-      <nav class="site-links" aria-label="Page index">
-        <a href="#research">Publications</a>
-        <a href="#projects">Projects</a>
-        <a href="#experience">Experience</a>
-        <div class="reading-progress" aria-hidden="true"><span></span></div>
-      </nav>
-      <div class="header-controls">
-        <nav class="locale-switch" aria-label="Language">
-          <a href="zh/" hreflang="zh-Hans" lang="zh-Hans" aria-label="中文版" title="中文版">CH</a>
-          <span class="locale-switch-separator" aria-hidden="true">/</span>
-          <span lang="en" aria-current="page" aria-label="English" title="English">EN</span>
+      <div class="site-index">
+        <nav class="site-links" aria-label="Page index">
+          <a href="#research">Publications</a>
+          <a href="#projects">Projects</a>
+          <a href="#experience">Experience</a>
         </nav>
+        <div class="reading-progress" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="header-controls">
+        <a class="locale-switch" href="zh/" hreflang="zh-Hans" aria-label="Switch to Chinese" title="Switch to Chinese">
+          <span class="locale-current" aria-hidden="true">EN</span>
+          <span class="locale-alternate" aria-hidden="true">CH</span>
+        </a>
         <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode" hidden>
           <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24">
             <path d="M20.5 15.4A8.8 8.8 0 0 1 8.6 3.5a8.8 8.8 0 1 0 11.9 11.9Z"/>
@@ -143,7 +144,7 @@
         <h2 id="research-title">Publications</h2>
         <article class="entry publication-entry">
           <p class="entry-meta">AAAI 2027 Main Technical Track · Accepted</p>
-          <h3>Ekphrasis</h3>
+          <h3>Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs</h3>
           <p class="entry-byline"><span>Hongyu Luo,</span> <strong>He Wang,</strong> <span>Huihao Jing,</span> <span>Hong Ting Tsang,</span> <span>Yuxuan Liu,</span> <span>Wuganjing Song,</span> <span>Yauwai Yim,</span> <span>Chunyang Li,</span> <span>Yangqiu Song</span></p>
           <p>We built a 400-task benchmark for visual ideas proposed by text-only models before image generation. I contributed to experiment design and human evaluation.</p>
           <a class="entry-link" href="https://arxiv.org/abs/2608.06967v2" aria-label="Read the Ekphrasis paper on arXiv">Read the paper <span aria-hidden="true">↗</span></a>
@@ -157,9 +158,9 @@
         </article>
         <article class="entry publication-entry">
           <p class="entry-meta">Undergraduate thesis · 2026</p>
-          <h3>FlowSight</h3>
+          <h3>Building a Flowchart Dataset and Benchmarking Flowchart Understanding in Multimodal Large Language Models</h3>
           <p class="entry-byline"><strong>He Wang</strong></p>
-          <p>I built a dataset and benchmark for flowchart understanding. It tests how multimodal models read diagrams when familiar cues are removed or changed to conflict with the chart.</p>
+          <p>I built FlowSight, a dataset and benchmark for flowchart understanding. It tests how multimodal models read diagrams when familiar cues are removed or changed to conflict with the chart.</p>
           <a class="entry-link" href="https://github.com/herbit2004/FlowSight-Dataset" aria-label="View the FlowSight dataset on GitHub">View the dataset <span aria-hidden="true">↗</span></a>
           <details class="entry-details" name="site-publications">
             <summary aria-label="FlowSight flowchart understanding abstract"><span class="details-open">Abstract</span><span class="details-close">Close</span></summary>
