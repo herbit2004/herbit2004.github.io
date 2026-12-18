@@ -79,6 +79,12 @@ a {
 
 .home-link { font-size: 1rem; }
 .profile-link { font-size: .91rem; }
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 3vw, 1.75rem);
+}
+
 .profile-link:hover,
 .home-link:hover,
 .entry-link:hover,
@@ -302,6 +308,11 @@ h1 span {
 .column--research { --accent: var(--research); }
 .column--engineering { --accent: var(--engineering); }
 
+.background {
+  --accent: var(--muted);
+  scroll-margin-top: 1.25rem;
+}
+
 h2 {
   margin-block: .85rem 1.35rem;
   font-size: clamp(2rem, 3.55vw, 3.05rem);
@@ -333,6 +344,13 @@ h3 {
 
 .entry p:not(.entry-meta) {
   color: var(--muted);
+}
+
+.entry .entry-role {
+  margin-bottom: .4rem;
+  color: var(--ink);
+  font-size: .94rem;
+  font-weight: 650;
 }
 
 .entry-link {
