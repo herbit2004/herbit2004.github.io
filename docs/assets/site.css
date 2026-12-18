@@ -311,36 +311,22 @@ h1 span {
   box-shadow: 0 0 0 .25rem #ecedce22;
 }
 
-.showcase {
+.sections {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(2rem, 7vw, 7rem);
-  padding-bottom: clamp(3rem, 6vw, 5.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.6rem, 5vw, 4.75rem);
+  padding-bottom: clamp(2rem, 5vw, 4rem);
 }
 
-.column {
+.site-section {
   min-width: 0;
   border-top: 2px solid var(--accent);
   scroll-margin-top: 1.25rem;
 }
 
-.column--research { --accent: var(--research); }
-.column--engineering { --accent: var(--engineering); }
-
-.experience {
-  --accent: var(--muted);
-  padding-bottom: clamp(2rem, 5vw, 4rem);
-}
-
-.experience-list .entry {
-  display: grid;
-  grid-template-columns: 10.5rem minmax(0, 1fr);
-  gap: .35rem clamp(1rem, 3vw, 3rem);
-}
-
-.experience-list .entry-meta {
-  margin-block: .32rem 0;
-}
+.site-section--research { --accent: var(--research); }
+.site-section--projects { --accent: var(--engineering); }
+.site-section--experience { --accent: var(--muted); }
 
 h2 {
   margin-block: .85rem 1.35rem;
@@ -372,6 +358,7 @@ h3 {
 }
 
 .entry p:not(.entry-meta) {
+  max-width: 74ch;
   color: var(--muted);
 }
 
@@ -424,10 +411,7 @@ h3 {
 @media (max-width: 620px) {
   .site-header { min-height: 4rem; }
   .hero { padding-block: 2.6rem 2.75rem; gap: 1.9rem; }
-  .showcase { grid-template-columns: 1fr; gap: 1.85rem; }
   .entry { padding-block: 1.1rem 1.25rem; }
-  .experience-list .entry { grid-template-columns: minmax(0, 1fr); }
-  .experience-list .entry-meta { margin-block-start: 0; }
 }
 
 @media (max-width: 370px) {
