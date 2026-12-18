@@ -178,14 +178,12 @@ a {
 }
 
 .locale-switch {
-  position: relative;
-  display: grid;
-  width: 2.62rem;
+  display: inline-flex;
   min-height: 2rem;
-  align-items: center;
-  padding-inline-start: .37rem;
-  border-radius: .55rem;
-  background: color-mix(in srgb, var(--progress-track) 56%, transparent);
+  align-items: baseline;
+  gap: .24rem;
+  padding: .52rem .14rem;
+  border-radius: .2rem;
   color: var(--research);
   font-weight: 750;
   line-height: 1;
@@ -193,17 +191,17 @@ a {
   pointer-events: auto;
 }
 
-.locale-switch:hover { background: var(--progress-track); }
+.locale-switch:hover .locale-alternate { color: var(--research); }
 .locale-switch:focus-visible { outline-offset: 1px; }
 .locale-current { font-size: .89rem; }
 
-.locale-alternate {
-  position: absolute;
-  inset-block-start: .24rem;
-  inset-inline-end: .21rem;
+.locale-alternate,
+.locale-divider {
   color: var(--muted);
-  font-size: .56rem;
+  font-size: .74rem;
 }
+
+.locale-divider { opacity: .7; }
 
 .theme-toggle {
   width: 2rem;
@@ -342,6 +340,10 @@ h1 {
   --logo-sysu-green: var(--research);
   --logo-meituan-gold: light-dark(#e8c77f, #d7b374);
   --logo-meituan-ink: #3a2d20;
+  --logo-xiaomei-mint: light-dark(#79dba4, #8be5b2);
+  --logo-xiaomei-rim: light-dark(#a8eac2, #aae9c3);
+  --logo-xiaomei-face: #f7fbf4;
+  --logo-xiaomei-ink: #192f26;
   --logo-candy-sleeve: light-dark(#748de3, #9caffe);
   --logo-candy-glove-shadow: light-dark(#cdc6be, #d8d1c9);
   --logo-candy-glove: light-dark(#fff9ee, #fff7e9);
@@ -360,13 +362,13 @@ h1 {
 
 .education-link {
   font-weight: 680;
-  text-decoration-color: var(--timeline-line);
 }
 
-.education-link:hover { text-decoration-color: currentColor; }
+:is(.education-link, .organization-link) {
+  text-decoration-color: color-mix(in srgb, currentColor 44%, transparent);
+}
 
-.organization-link { text-decoration-color: var(--timeline-line); }
-.organization-link:hover { text-decoration-color: currentColor; }
+:is(.education-link, .organization-link):hover { text-decoration-color: currentColor; }
 
 .education-date {
   color: var(--muted);
@@ -459,6 +461,17 @@ h1 {
   border-top: 0;
 }
 
+.timeline-row[data-brand="hkust"] { --brand-heading: light-dark(#2d516b, #a1c5df); }
+.timeline-row[data-brand="sysu"] { --brand-heading: light-dark(#235a4c, #94c9a8); }
+.timeline-row[data-brand="king-armour"] { --brand-heading: light-dark(#79511f, #e0b77c); }
+.timeline-row[data-brand="tender-ai"] { --brand-heading: light-dark(#6a4d37, #cbb097); }
+.timeline-row[data-brand="auto-esg"] { --brand-heading: light-dark(#2c6076, #8cc4d8); }
+.timeline-row[data-brand="meituan"] { --brand-heading: light-dark(#6e540c, #efd18c); }
+.timeline-row[data-brand="candy"] { --brand-heading: light-dark(#46588b, #afbefa); }
+
+.timeline-row h3 { color: var(--brand-heading, var(--ink)); }
+.timeline-row .education-link { color: var(--brand-heading, var(--research)); }
+
 .timeline-row > :not(.timeline-meta, .timeline-identity) { grid-column: 2; }
 
 .timeline-row > :is(h3, .education-copy, .project-heading) { grid-row: 1; }
@@ -488,6 +501,19 @@ h1 {
   display: block;
   width: var(--mark-size);
   height: var(--mark-size);
+}
+
+.timeline-identity--stack {
+  grid-row: 1 / span 2;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .36rem;
+}
+
+.timeline-brand {
+  display: grid;
+  grid-template-columns: var(--mark-size) minmax(0, 1fr);
+  align-items: center;
+  gap: .48rem;
 }
 
 .timeline-row::before,
@@ -956,6 +982,14 @@ h3 {
     text-align: center;
     font-size: .7rem;
   }
+
+  .timeline-identity--stack {
+    --mark-size: 1.28rem;
+    justify-items: stretch;
+    text-align: start;
+  }
+
+  .timeline-brand { gap: .28rem; }
 }
 
 @media (max-width: 620px) {

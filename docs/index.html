@@ -20,9 +20,9 @@
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <link rel="icon" href="assets/images/favicon.png?v=4" type="image/png" sizes="64x64">
-  <link rel="icon" href="assets/images/favicon.svg?v=4" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="assets/site.css?v=2">
+  <link rel="icon" href="assets/images/favicon.png?v=5" type="image/png" sizes="64x64">
+  <link rel="icon" href="assets/images/favicon.svg?v=5" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="assets/site.css?v=4">
   <script src="assets/site.js?v=2" defer></script>
   <script src="assets/particles.js?v=2" defer></script>
   <script type="application/ld+json">
@@ -68,8 +68,9 @@
       </div>
       <div class="header-controls">
         <a class="locale-switch" href="zh/" hreflang="zh-Hans" aria-label="Switch to Chinese" title="Switch to Chinese">
-          <span class="locale-current" aria-hidden="true">EN</span>
           <span class="locale-alternate" aria-hidden="true">CH</span>
+          <span class="locale-divider" aria-hidden="true">/</span>
+          <span class="locale-current" aria-hidden="true">EN</span>
         </a>
         <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode" hidden>
           <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24">
@@ -114,7 +115,7 @@
       </div>
 
       <ol class="education-timeline" role="list" aria-label="Education timeline">
-        <li class="timeline-row">
+        <li class="timeline-row" data-brand="hkust">
           <span class="education-date timeline-meta"><time datetime="2026-09">Sep 2026</time> – Present</span>
           <div class="education-copy">
             <a class="education-link" href="https://hkust.edu.hk/">HKUST</a>
@@ -125,7 +126,7 @@
             <span>HKUST</span>
           </span>
         </li>
-        <li class="timeline-row">
+        <li class="timeline-row" data-brand="sysu">
           <span class="education-date timeline-meta"><time datetime="2022-09">Sep 2022</time> – <time datetime="2026-06">Jun 2026</time></span>
           <div class="education-copy">
             <a class="education-link" href="https://www.sysu.edu.cn/sysuen/">Sun Yat-sen University</a>
@@ -174,7 +175,7 @@
 
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
         <h2 id="projects-title">Projects</h2>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="king-armour">
           <p class="entry-meta timeline-meta"><time datetime="2026-05">May 2026</time> – Present</p>
           <div class="project-heading">
             <h3>King Armour</h3>
@@ -208,7 +209,7 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="tender-ai">
           <p class="entry-meta timeline-meta"><time datetime="2026-04">Apr</time> – <time datetime="2026-07">Jul 2026</time></p>
           <div class="project-heading">
             <h3>TenderAI</h3>
@@ -234,7 +235,7 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="auto-esg">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">Sep 2025</time> – <time datetime="2026-07">Jul 2026</time></p>
           <div class="project-heading">
             <h3>AutoESG</h3>
@@ -279,12 +280,18 @@
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
         <h2 id="experience-title">Experience</h2>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="meituan">
           <p class="entry-meta timeline-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
           <h3>Meituan</h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#meituan"/></svg>
-            <span>Meituan</span>
+          <span class="timeline-identity timeline-identity--stack" aria-hidden="true">
+            <span class="timeline-brand">
+              <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg#meituan"/></svg>
+              <span>Meituan</span>
+            </span>
+            <span class="timeline-brand">
+              <svg class="affiliation-mark" width="28" height="28"><use href="assets/images/affiliations.svg?v=2#xiaomei"/></svg>
+              <span>Xiaomei</span>
+            </span>
           </span>
           <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
           <ul class="experience-notes" role="list">
@@ -292,7 +299,7 @@
             <li><strong>End-to-end agent development.</strong> In a small cross-functional team, explored an AI-assisted development model that combined needs assessment, product and interaction design, full-stack prototyping, and pilot testing.</li>
           </ul>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="hkust">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
           <h3>HKUST Fok Ying Tung Research Institute</h3>
           <span class="timeline-identity" aria-hidden="true">
@@ -302,7 +309,7 @@
           <p class="entry-role">Engineer and Research Assistant Intern</p>
           <p>Led a development team delivering enterprise AI modules. Defined module interfaces and split complex workflows into parallel development tasks, then managed system integration and production rollout. Also supported research experiments and data collection.</p>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="candy">
           <p class="entry-meta timeline-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
           <h3><a class="organization-link" href="https://www.tgcday.com/">Candy Network Technology Studio</a></h3>
           <span class="timeline-identity" aria-hidden="true">

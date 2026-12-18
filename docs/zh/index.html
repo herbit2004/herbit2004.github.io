@@ -20,9 +20,9 @@
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <link rel="icon" href="../assets/images/favicon.png?v=4" type="image/png" sizes="64x64">
-  <link rel="icon" href="../assets/images/favicon.svg?v=4" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../assets/site.css?v=2">
+  <link rel="icon" href="../assets/images/favicon.png?v=5" type="image/png" sizes="64x64">
+  <link rel="icon" href="../assets/images/favicon.svg?v=5" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="../assets/site.css?v=4">
   <script src="../assets/site.js?v=2" defer></script>
   <script src="../assets/particles.js?v=2" defer></script>
   <script type="application/ld+json">
@@ -69,6 +69,7 @@
       <div class="header-controls">
         <a class="locale-switch" href="../" hreflang="en" aria-label="切换为英文" title="切换为英文">
           <span class="locale-current" aria-hidden="true">CH</span>
+          <span class="locale-divider" aria-hidden="true">/</span>
           <span class="locale-alternate" aria-hidden="true">EN</span>
         </a>
         <button class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" title="切换深色模式" hidden>
@@ -114,7 +115,7 @@
       </div>
 
       <ol class="education-timeline" role="list" aria-label="教育经历时间线">
-        <li class="timeline-row">
+        <li class="timeline-row" data-brand="hkust">
           <span class="education-date timeline-meta"><time datetime="2026-09">2026年9月</time>至今</span>
           <div class="education-copy">
             <a class="education-link" href="https://hkust.edu.hk/zh-hans">香港科技大学</a>
@@ -125,7 +126,7 @@
             <span>HKUST</span>
           </span>
         </li>
-        <li class="timeline-row">
+        <li class="timeline-row" data-brand="sysu">
           <span class="education-date timeline-meta"><time datetime="2022-09">2022年9月</time> – <time datetime="2026-06">2026年6月</time></span>
           <div class="education-copy">
             <a class="education-link" href="https://www.sysu.edu.cn/">中山大学</a>
@@ -174,7 +175,7 @@
 
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
         <h2 id="projects-title">项目</h2>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="king-armour">
           <p class="entry-meta timeline-meta"><time datetime="2026-05">2026年5月</time>至今</p>
           <div class="project-heading">
             <h3>King Armour</h3>
@@ -208,7 +209,7 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="tender-ai">
           <p class="entry-meta timeline-meta"><time datetime="2026-04">2026年4月</time> – <time datetime="2026-07">7月</time></p>
           <div class="project-heading">
             <h3>TenderAI</h3>
@@ -234,7 +235,7 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="auto-esg">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">2025年9月</time> – <time datetime="2026-07">2026年7月</time></p>
           <div class="project-heading">
             <h3>AutoESG</h3>
@@ -279,12 +280,18 @@
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
         <h2 id="experience-title">经历</h2>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="meituan">
           <p class="entry-meta timeline-meta"><time datetime="2026-01">2026年1月</time> – <time datetime="2026-03">3月</time></p>
           <h3>美团</h3>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#meituan"/></svg>
-            <span>美团</span>
+          <span class="timeline-identity timeline-identity--stack" aria-hidden="true">
+            <span class="timeline-brand">
+              <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg#meituan"/></svg>
+              <span>美团</span>
+            </span>
+            <span class="timeline-brand">
+              <svg class="affiliation-mark" width="28" height="28"><use href="../assets/images/affiliations.svg?v=2#xiaomei"/></svg>
+              <span>小美</span>
+            </span>
           </span>
           <p class="entry-role">Agent 研发工程师（实习）· Beam-RD</p>
           <ul class="experience-notes" role="list">
@@ -292,7 +299,7 @@
             <li><strong>小团队端到端探索</strong>　参与跨职能小团队的「超级个体」开发实践，在同一团队内推进 Agent 新功能的需求识别、产品与交互设计、全栈原型开发和试点验证。</li>
           </ul>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="hkust">
           <p class="entry-meta timeline-meta"><time datetime="2025-09">2025年9月</time> – <time datetime="2025-12">12月</time></p>
           <h3>香港科技大学霍英东研究院</h3>
           <span class="timeline-identity" aria-hidden="true">
@@ -302,7 +309,7 @@
           <p class="entry-role">工程师、研究助理（实习）</p>
           <p>带领团队交付企业级 AI 模块。将复杂工作流拆分为接口明确、可并行开发的模块，并负责系统联调和生产上线。另协助开展研究实验和数据采集。</p>
         </article>
-        <article class="entry timeline-row">
+        <article class="entry timeline-row" data-brand="candy">
           <p class="entry-meta timeline-meta"><time datetime="2020-02">2020年2月</time> – <time datetime="2025-06">2025年6月</time></p>
           <h3><a class="organization-link" href="https://www.tgcday.com/">绍兴市越城区糖果网络技术工作室</a></h3>
           <span class="timeline-identity" aria-hidden="true">
