@@ -1157,6 +1157,8 @@ h3 {
     font-size: clamp(2.35rem, 9.5vw, 3.6rem);
   }
   .hero-profile { grid-area: 1 / 2; width: 4.75rem; }
+  .profile-links { gap: 0; }
+  .profile-links a { width: 1.5rem; height: 1.75rem; }
   .hero .introduction { grid-column: 1 / -1; }
   .entry { --entry-top: 1.1rem; --entry-bottom: 1.25rem; }
 
