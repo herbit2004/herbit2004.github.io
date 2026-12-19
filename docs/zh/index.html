@@ -22,9 +22,9 @@
   </script>
   <link rel="icon" href="../assets/images/favicon.png?v=5" type="image/png" sizes="64x64">
   <link rel="icon" href="../assets/images/favicon.svg?v=5" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="../assets/site.css?v=12">
-  <script src="../assets/site.js?v=5" defer></script>
-  <script src="../assets/particles.js?v=4" defer></script>
+  <link rel="stylesheet" href="../assets/site.css?v=16">
+  <script src="../assets/site.js?v=8" defer></script>
+  <script src="../assets/particles.js?v=5" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -53,6 +53,7 @@
   <a class="skip-link" href="#main">跳至正文</a>
   <div class="site-ambience" aria-hidden="true">
     <div class="ambient-halo"></div>
+    <div class="ambient-welcome"></div>
     <canvas class="ambient-particles"></canvas>
   </div>
   <header class="site-header">
@@ -88,66 +89,79 @@
   </header>
 
   <main class="frame" id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="he-wang">
-      <div class="hero-copy">
-        <h1 id="he-wang">王赫 <span class="hero-name-alternate" lang="en">He&nbsp;Wang</span></h1>
-        <div class="introduction">
-          <p>Hi，我是 herbit，欢迎来到我的主页。</p>
-          <p>我有投研、数据分析等场景的 AI Agent 实践经验。这些经历让我对 AI 的能力边界，以及它如何处理现实世界中的复杂信息和任务产生了兴趣。我希望在接下来的研究中深入探索这些问题。</p>
-          <p>我也希望在研究和工程实践中持续进步，磨练自己的产品思维、视听觉审美和技术审美。</p>
+    <div class="welcome-stage">
+      <span id="profile" class="welcome-anchor" tabindex="-1"></span>
+      <section class="hero" aria-labelledby="he-wang">
+        <p class="welcome-greeting">欢迎来到我的主页</p>
+        <div class="hero-copy">
+          <h1 id="he-wang">王赫 <span class="hero-name-alternate" lang="en">He&nbsp;Wang</span></h1>
+          <div class="introduction">
+            <p>Hi，我是 herbit。</p>
+            <p>我有投研、数据分析等场景的 AI Agent 实践经验。这些经历让我对 AI 的能力边界，以及它如何处理现实世界中的复杂信息和任务产生了兴趣。我希望在接下来的研究中深入探索这些问题。</p>
+            <p>我也希望在研究和工程实践中持续进步，磨练自己的产品思维、视听觉审美和技术审美。</p>
+          </div>
         </div>
-      </div>
 
-      <div class="hero-profile">
-        <figure class="hero-portrait">
-          <img src="../assets/images/he-wang.jpg" width="600" height="750" alt="王赫的照片">
-        </figure>
-        <nav class="profile-links" aria-label="联系方式与个人链接">
-          <a href="mailto:hwangje@connect.ust.hk" aria-label="给王赫发邮件" title="hwangje@connect.ust.hk">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="5" width="18" height="14" rx="2"/>
-              <path d="m4 7 8 6 8-6"/>
-            </svg>
-          </a>
-          <a href="https://scholar.google.com/citations?user=4FUMDZgAAAAJ" aria-label="王赫的 Google Scholar 主页" title="Google Scholar">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m2 9 10-5 10 5-10 5-10-5Z"/>
-              <path d="M6 11v5c2.8 2.6 9.2 2.6 12 0v-5m4-2v7"/>
-            </svg>
-          </a>
-          <a href="https://github.com/herbit2004" aria-label="王赫的 GitHub 主页" title="GitHub">
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.65 7.65 0 014 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.28.82 2.15 0 3.08-1.87 3.76-3.66 3.96.29.25.54.74.54 1.49v2.19c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/>
-            </svg>
-          </a>
-        </nav>
-      </div>
+        <div class="hero-profile">
+          <figure class="hero-portrait">
+            <img src="../assets/images/he-wang.jpg" width="600" height="750" alt="王赫的照片">
+          </figure>
+          <nav class="profile-links" aria-label="联系方式与个人链接">
+            <a href="mailto:hwangje@connect.ust.hk" aria-label="给王赫发邮件" title="hwangje@connect.ust.hk">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                <path d="m4 7 8 6 8-6"/>
+              </svg>
+            </a>
+            <a href="https://scholar.google.com/citations?user=4FUMDZgAAAAJ" aria-label="王赫的 Google Scholar 主页" title="Google Scholar">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m2 9 10-5 10 5-10 5-10-5Z"/>
+                <path d="M6 11v5c2.8 2.6 9.2 2.6 12 0v-5m4-2v7"/>
+              </svg>
+            </a>
+            <a href="https://github.com/herbit2004" aria-label="王赫的 GitHub 主页" title="GitHub">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 005.47 7.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.65 7.65 0 014 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.28.82 2.15 0 3.08-1.87 3.76-3.66 3.96.29.25.54.74.54 1.49v2.19c0 .21.15.46.55.38A8 8 0 0016 8c0-4.42-3.58-8-8-8z"/>
+              </svg>
+            </a>
+          </nav>
+        </div>
 
-      <ol class="education-timeline" role="list" aria-label="教育经历时间线">
-        <li class="timeline-row" data-brand="hkust">
-          <span class="education-date timeline-meta"><time datetime="2026-09">2026年9月</time>至今</span>
-          <div class="education-copy">
-            <a class="education-link" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans">香港科技大学</a>
-            <p>计算机科学与工程 · MPhil</p>
-          </div>
-          <a class="timeline-identity" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans" aria-label="香港科技大学官网">
-            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#hkust"/></svg>
-            <span>HKUST</span>
+        <ol class="education-timeline" role="list" aria-label="教育经历时间线">
+          <li class="timeline-row" data-brand="hkust">
+            <span class="education-date timeline-meta"><time datetime="2026-09">2026年9月</time>至今</span>
+            <div class="education-copy">
+              <a class="education-link" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans">香港科技大学</a>
+              <p>计算机科学与工程 · MPhil</p>
+            </div>
+            <a class="timeline-identity" data-link-pair="organization" href="https://hkust.edu.hk/zh-hans" aria-label="香港科技大学官网">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#hkust"/></svg>
+              <span>HKUST</span>
+            </a>
+          </li>
+          <li class="timeline-row" data-brand="sysu">
+            <span class="education-date timeline-meta"><time datetime="2022-09">2022年9月</time> – <time datetime="2026-06">2026年6月</time></span>
+            <div class="education-copy">
+              <a class="education-link" data-link-pair="organization" href="https://www.sysu.edu.cn/">中山大学</a>
+              <p>计算机科学与技术 · 本科</p>
+            </div>
+            <a class="timeline-identity" data-link-pair="organization" href="https://www.sysu.edu.cn/" aria-label="中山大学官网">
+              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#sysu"/></svg>
+              <span>SYSU</span>
+            </a>
+          </li>
+        </ol>
+        <div class="welcome-footer">
+          <a class="welcome-next" href="#profile" aria-label="向下查看个人简介">
+            <svg aria-hidden="true" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 5 9 5.5 9-5.5"/>
+              <path d="m3 13 9 5.5 9-5.5"/>
+              <path d="m3 21 9 5.5 9-5.5"/>
+            </svg>
           </a>
-        </li>
-        <li class="timeline-row" data-brand="sysu">
-          <span class="education-date timeline-meta"><time datetime="2022-09">2022年9月</time> – <time datetime="2026-06">2026年6月</time></span>
-          <div class="education-copy">
-            <a class="education-link" data-link-pair="organization" href="https://www.sysu.edu.cn/">中山大学</a>
-            <p>计算机科学与技术 · 本科</p>
-          </div>
-          <a class="timeline-identity" data-link-pair="organization" href="https://www.sysu.edu.cn/" aria-label="中山大学官网">
-            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="../assets/images/affiliations.svg#sysu"/></svg>
-            <span>SYSU</span>
-          </a>
-        </li>
-      </ol>
-    </section>
+        </div>
+      </section>
+    </div>
 
     <div class="sections">
       <section id="research" class="site-section site-section--research" aria-labelledby="research-title" tabindex="-1">

@@ -294,6 +294,134 @@ a {
 
 .hero-copy { min-width: 0; }
 
+.welcome-stage { position: relative; }
+.welcome-greeting,
+.welcome-footer,
+.welcome-anchor { display: none; }
+
+.welcome-stage[data-welcome-ready] {
+  --welcome-cover: calc(1 - var(--welcome-progress, 0));
+  --welcome-logo-remain: clamp(0, 1 - (var(--welcome-progress, 0) - .12) * 1.27, 1);
+  --welcome-education-shift: calc(var(--welcome-copy-y, 0px) * var(--welcome-cover));
+}
+
+.welcome-stage[data-welcome-ready]::after {
+  display: block;
+  block-size: var(--welcome-travel, 0px);
+  content: "";
+}
+
+.welcome-stage[data-welcome-ready] .hero {
+  position: sticky;
+  inset-block-start: var(--welcome-header, var(--header-height));
+}
+
+.welcome-stage[data-welcome-ready] .welcome-anchor {
+  position: absolute;
+  display: block;
+  inset-block-start: var(--welcome-travel, 0px);
+  inline-size: 1px;
+  block-size: 1px;
+  scroll-margin-block-start: var(--welcome-header, var(--header-height));
+  outline: none;
+}
+
+.welcome-stage[data-welcome-ready] h1 { width: fit-content; }
+
+.welcome-stage[data-welcome-ready] :is(h1, .hero-profile) {
+  transform-origin: center top;
+  translate:
+    calc(var(--welcome-x, 0px) * var(--welcome-cover))
+    calc(var(--welcome-y, 0px) * var(--welcome-cover));
+  scale: calc(1 + var(--welcome-scale, 0) * var(--welcome-cover));
+}
+
+.welcome-stage[data-welcome-ready] .welcome-greeting {
+  position: absolute;
+  display: block;
+  inset-inline-start: var(--welcome-greeting-x, 0px);
+  inset-block-start: calc(var(--welcome-title-top, 0px) - 2rem);
+  color: var(--research);
+  font-size: .82rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  opacity: clamp(0, 1 - 2.5 * var(--welcome-progress, 0), 1);
+  translate: 0 calc(-.65rem * var(--welcome-progress, 0));
+  pointer-events: none;
+}
+
+.welcome-stage[data-welcome-ready] .welcome-footer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--welcome-height, 100svh) - 8.25rem);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-identity {
+  translate:
+    calc(var(--welcome-logo-x, 0px) * var(--welcome-logo-remain))
+    calc(var(--welcome-logo-y, 0px) * var(--welcome-logo-remain));
+}
+
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-identity > span {
+  opacity: clamp(0, (var(--welcome-progress, 0) - .8) * 5, 1);
+}
+
+.welcome-next {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  color: var(--research);
+  opacity: clamp(0, 1 - 4 * var(--welcome-progress, 0), 1);
+  pointer-events: auto;
+}
+
+.welcome-next:hover { color: var(--ink); }
+
+.welcome-next svg { width: 2rem; height: 2.65rem; }
+.welcome-next path:first-child { opacity: .45; }
+.welcome-next path:nth-child(2) { opacity: .72; }
+
+.welcome-stage[data-welcome-ready] .introduction {
+  translate:
+    calc(var(--welcome-copy-x, 0px) * var(--welcome-cover))
+    calc(var(--welcome-copy-y, 0px) * var(--welcome-cover));
+}
+
+.welcome-stage[data-welcome-ready] .introduction p {
+  --paragraph-visibility: clamp(0, (var(--welcome-progress, 0) - var(--paragraph-start, .25)) * 2.1, 1);
+  opacity: var(--paragraph-visibility);
+  translate: 0 calc(.85rem * (1 - var(--paragraph-visibility)));
+}
+
+.welcome-stage[data-welcome-ready] .introduction p:nth-child(2) { --paragraph-start: .32; }
+.welcome-stage[data-welcome-ready] .introduction p:nth-child(3) { --paragraph-start: .41; }
+
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-row {
+  --education-visibility: clamp(0, (var(--welcome-progress, 0) - var(--education-start, .47)) * 2.5, 1);
+}
+
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-row + .timeline-row {
+  --education-start: .53;
+}
+
+.welcome-stage[data-welcome-ready] .education-timeline :is(.timeline-meta, .education-copy),
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-row::before,
+.welcome-stage[data-welcome-ready] .education-timeline .timeline-row::after {
+  opacity: var(--education-visibility);
+  translate: 0 var(--welcome-education-shift);
+}
+
+.welcome-stage[data-welcome-cover] .introduction,
+.welcome-stage[data-welcome-education-hidden] .education-timeline :is(.timeline-meta, .education-copy, .timeline-identity > span),
+.welcome-stage[data-welcome-finished] :is(.welcome-greeting, .welcome-footer),
+.welcome-stage[data-welcome-ready]:not([data-welcome-cover]) .welcome-next {
+  visibility: hidden;
+}
+
 h1, h2, h3, p { margin: 0; }
 
 h1, h2, h3 {
@@ -841,6 +969,16 @@ h3 {
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 
+  .welcome-next path { animation: welcome-arrow-flow 2.15s ease-in-out infinite backwards; }
+  .welcome-next path:nth-child(2) { animation-delay: .16s; }
+  .welcome-next path:nth-child(3) { animation-delay: .32s; }
+
+  @keyframes welcome-arrow-flow {
+    0%, 78%, 100% { opacity: .28; transform: translateY(-1px); }
+    28% { opacity: 1; transform: translateY(1px); }
+    58% { opacity: .36; transform: translateY(2.5px); }
+  }
+
   main,
   .site-footer { position: relative; }
 
@@ -895,6 +1033,16 @@ h3 {
     width: min(90vw, 64rem);
     background: radial-gradient(ellipse closest-side, var(--ambient-blue), transparent);
     animation: blue-drift 52s ease-in-out infinite alternate;
+  }
+
+  .ambient-welcome {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 46% 36% at 46% 72%, light-dark(#9aba8c55, #59977e35), transparent),
+      radial-gradient(ellipse 39% 35% at 67% 34%, light-dark(#a8bed74d, #6e8fb42b), transparent);
+    opacity: calc(1 - var(--welcome-progress, 1));
+    translate: 0 calc(-8vh * var(--welcome-progress, 1));
   }
 
   .ambient-particles {
@@ -975,20 +1123,6 @@ h3 {
     transform-origin: left center;
   }
 
-  .hero.section-arrival h1 {
-    --arrival-y: 1.45rem;
-    --arrival-duration: .66s;
-  }
-
-  .hero.section-arrival .hero-profile {
-    --arrival-y: 1.15rem;
-    --arrival-scale: .95;
-    --arrival-offset: 50ms;
-    --arrival-duration: .66s;
-  }
-
-  .hero.section-arrival .introduction { --arrival-offset: 110ms; }
-
   .section-arrival > :is(h3, .project-heading, .education-copy) {
     --arrival-y: 1.55rem;
     --arrival-offset: 35ms;
@@ -1029,7 +1163,6 @@ h3 {
 
   :is(
     h2.section-arrival > span,
-    .hero.section-arrival:not(:focus-within) :is(h1, .hero-profile, .introduction),
     .section-arrival:not(:focus-within) > :is(p, h3, .project-heading, .education-copy, .timeline-meta, .timeline-identity, .entry-link, .publication-figure),
     .section-arrival:not(:focus-within) > .entry-details > summary,
     .section-arrival:not(:focus-within) > .experience-notes > li

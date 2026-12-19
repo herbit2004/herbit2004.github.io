@@ -13,6 +13,12 @@ const languagePage = new URL(languageLink.href);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const root = document.documentElement;
 const ambience = document.querySelector('.site-ambience');
+const welcomeStage = document.querySelector('.welcome-stage');
+const hero = welcomeStage.querySelector('.hero');
+const welcomeName = hero.querySelector('h1');
+const welcomeProfile = hero.querySelector('.hero-profile');
+const introduction = hero.querySelector('.introduction');
+const educationMarks = Array.from(hero.querySelectorAll('.education-timeline .timeline-identity'));
 
 function syncThemeControls() {
   const dark = root.dataset.theme === 'dark';
@@ -45,6 +51,80 @@ let floating = false;
 let headerFold = 0;
 let readingFraction = 0;
 let currentLink = null;
+let welcomeTravel = 1;
+let welcomeThreshold = 0;
+let welcomeProgress = -1;
+
+function positionWelcomeItem(item, centerX, top, scale) {
+  const shiftX = centerX - item.offsetWidth / 2 - item.offsetLeft;
+  const shiftY = top - item.offsetTop;
+  item.style.setProperty('--welcome-x', shiftX + 'px');
+  item.style.setProperty('--welcome-y', shiftY + 'px');
+  item.style.setProperty('--welcome-scale', scale - 1);
+  return { shiftX, shiftY };
+}
+
+function measureWelcome() {
+  welcomeStage.setAttribute('data-welcome-ready', '');
+  const headerHeight = header.offsetHeight;
+  const viewportHeight = Math.max(1, document.documentElement.clientHeight - headerHeight);
+  const width = hero.clientWidth;
+  const compact = width < 620;
+  welcomeThreshold = Math.round(Math.min(52, Math.max(32, viewportHeight * .065)));
+  welcomeTravel = Math.max(
+    Math.min(440, Math.max(180, viewportHeight * .55)),
+    viewportHeight - hero.offsetHeight + 20
+  );
+  const nameScale = Math.min(1.16, width * .9 / welcomeName.offsetWidth);
+  const portraitWidth = Math.min(compact ? 100 : 124, Math.max(45, viewportHeight * .155));
+  const portraitScale = portraitWidth / welcomeProfile.offsetWidth;
+  const nameHeight = welcomeName.offsetHeight * nameScale;
+  const profileHeight = welcomeProfile.offsetHeight * portraitScale;
+  const nameCenter = Math.max(width * (compact ? .44 : .38), welcomeName.offsetWidth * nameScale / 2 + 2);
+  const portraitCenter = width * (compact ? .64 : .69);
+  const titleTop = Math.max(35, Math.min(viewportHeight * (compact ? .18 : .22), viewportHeight - nameHeight - profileHeight - 104));
+  const portraitTop = titleTop + (compact ? nameHeight + 23 : Math.max(nameHeight * .67, viewportHeight * .098));
+
+  welcomeStage.dataset.welcomeThreshold = String(welcomeThreshold);
+  welcomeStage.style.setProperty('--welcome-header', headerHeight + 'px');
+  welcomeStage.style.setProperty('--welcome-height', viewportHeight + 'px');
+  welcomeStage.style.setProperty('--welcome-travel', welcomeTravel + 'px');
+  welcomeStage.style.setProperty('--welcome-title-top', titleTop + 'px');
+  welcomeStage.style.setProperty('--welcome-greeting-x', nameCenter - welcomeName.offsetWidth * nameScale / 2 + 'px');
+  const nameShift = positionWelcomeItem(welcomeName, nameCenter, titleTop, nameScale);
+  positionWelcomeItem(welcomeProfile, portraitCenter, portraitTop, portraitScale);
+  const introRoom = Math.max(0, width - introduction.offsetLeft - introduction.offsetWidth);
+  const followingName = nameShift.shiftY + nameHeight - welcomeName.offsetHeight;
+  const belowProfile = portraitTop + profileHeight + 14 - introduction.offsetTop;
+  const introShiftY = compact ? Math.max(followingName, belowProfile) : followingName;
+  welcomeStage.style.setProperty('--welcome-copy-x', Math.min(nameShift.shiftX * .78, introRoom) + 'px');
+  welcomeStage.style.setProperty('--welcome-copy-y', introShiftY + 'px');
+
+  educationMarks.forEach((mark, index) => {
+    const row = mark.closest('.timeline-row');
+    const frame = mark.getBoundingClientRect();
+    const logo = mark.querySelector('svg').getBoundingClientRect();
+    const logoCenterX = row.offsetLeft + mark.offsetLeft + logo.left - frame.left + logo.width / 2;
+    const logoCenterY = row.offsetTop + mark.offsetTop + logo.top - frame.top + logo.height / 2;
+    const startX = width / 2 + (index - (educationMarks.length - 1) / 2) * 43;
+    const startY = viewportHeight - 39;
+    mark.style.setProperty('--welcome-logo-x', startX - logoCenterX + 'px');
+    mark.style.setProperty('--welcome-logo-y', startY - logoCenterY + 'px');
+  });
+  scheduleReadingPosition();
+}
+
+function updateWelcome(top) {
+  const raw = Math.min(1, Math.max(0, top - welcomeThreshold) / (welcomeTravel - welcomeThreshold));
+  const next = motionPreference.matches ? Number(raw >= .5) : raw * raw * (3 - 2 * raw);
+  if (next === welcomeProgress) return;
+  welcomeProgress = next;
+  welcomeStage.style.setProperty('--welcome-progress', next);
+  ambience.style.setProperty('--welcome-progress', next);
+  welcomeStage.toggleAttribute('data-welcome-cover', next <= .25);
+  welcomeStage.toggleAttribute('data-welcome-education-hidden', next <= .47);
+  welcomeStage.toggleAttribute('data-welcome-finished', next >= .92);
+}
 
 function revealIndexLink(link) {
   const { clientWidth, scrollWidth, scrollLeft } = indexScroller;
@@ -63,10 +143,12 @@ function updateReadingPosition() {
 
   const page = document.scrollingElement;
   const top = Math.max(0, page.scrollTop);
+  updateWelcome(top);
+  const activeScroll = Math.max(0, top - welcomeThreshold);
   const remaining = page.scrollHeight - page.clientHeight;
   const fraction = remaining > 0 ? Math.min(1, top / remaining) : 0;
-  const nextFloating = top > (floating ? 20 : 36);
-  const nextFold = motionPreference.matches ? Number(nextFloating) : Math.min(1, top / 160);
+  const nextFloating = activeScroll > (floating ? 8 : 22);
+  const nextFold = motionPreference.matches ? Number(nextFloating) : Math.min(1, activeScroll / 160);
 
   let activeLink = null;
   if (nextFloating) {
@@ -86,7 +168,7 @@ function updateReadingPosition() {
   if (fraction !== readingFraction) {
     readingFraction = fraction;
     progress.style.setProperty('--reading-progress', fraction);
-    ambience.style.setProperty('--ambient-scroll', fraction);
+    ambience.style.setProperty('--ambient-scroll', activeScroll / Math.max(1, remaining - welcomeThreshold));
   }
 
   if (activeLink !== currentLink) {
@@ -106,21 +188,21 @@ function scheduleReadingPosition() {
 }
 
 window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
-window.addEventListener('resize', scheduleReadingPosition, { passive: true });
+window.addEventListener('resize', measureWelcome, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);
 window.addEventListener('pageshow', scheduleReadingPosition);
 motionPreference.addEventListener('change', scheduleReadingPosition);
 
 if ('ResizeObserver' in window) {
   new ResizeObserver(scheduleReadingPosition).observe(document.querySelector('main'));
+  new ResizeObserver(measureWelcome).observe(hero);
 }
 
+measureWelcome();
 updateReadingPosition();
 
 if ('IntersectionObserver' in window) {
-  const items = document.querySelectorAll(
-    '.hero, .education-timeline > .timeline-row, .site-section > :is(h2, .entry)'
-  );
+  const items = document.querySelectorAll('.site-section > :is(h2, .entry)');
 
   const reveals = new IntersectionObserver((changes) => {
     for (const { target, isIntersecting } of changes) {

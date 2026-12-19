@@ -5,6 +5,7 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
+  const welcomeStage = document.querySelector('.welcome-stage');
   const pointer = { x: -1000, y: -1000 };
   const edge = 24;
   const turn = Math.PI * 2;
@@ -16,10 +17,14 @@
   let frame = 0;
   let lastFrame = 0;
   let elapsed = 0;
-  let dispersed = scrollProgress();
+  let dispersed = scrollProgress(particleScroll());
 
-  function scrollProgress() {
-    const progress = Math.min(1, Math.max(0, window.scrollY / 490));
+  function particleScroll() {
+    return Math.max(0, window.scrollY - Number(welcomeStage.dataset.welcomeThreshold || 0));
+  }
+
+  function scrollProgress(offset) {
+    const progress = Math.min(1, offset / 490);
     return progress * progress * (3 - 2 * progress);
   }
 
@@ -122,14 +127,18 @@
 
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .07) : 0;
     lastFrame = now;
-    dispersed += (scrollProgress() - dispersed) * (1 - Math.exp(-9 * delta));
+    const offset = particleScroll();
+    dispersed += (scrollProgress(offset) - dispersed) * (1 - Math.exp(-9 * delta));
     elapsed += delta * (.6 + .4 * dispersed);
     const roll = -.075 + Math.sin(elapsed * .1) * .06;
     const compact = width < 620;
     const topScale = 1 + (compact ? .14 : .26) * (1 - dispersed) ** 2;
+    const welcomeCover = 1 - Number(welcomeStage.style.getPropertyValue('--welcome-progress') || 1);
     const view = {
-      x: width / 2,
-      y: Math.min(height * .37, compact ? 246 : 290) - window.scrollY * .37,
+      x: width * (.5 - .015 * welcomeCover),
+      y: Math.min(height * .37, compact ? 246 : 290) * (1 - welcomeCover)
+        + height * .715 * welcomeCover
+        - (offset * welcomeCover + Math.max(0, window.scrollY) * (1 - welcomeCover)) * .37,
       size: Math.min(Math.min(width * .34, height * .27, 245) * topScale, width * .385),
       twist: .25 + Math.sin(elapsed * .12) * .19,
       sinRoll: Math.sin(roll),
