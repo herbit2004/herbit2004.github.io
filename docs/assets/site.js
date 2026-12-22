@@ -54,6 +54,9 @@ let currentLink = null;
 let welcomeTravel = 1;
 let welcomeThreshold = 0;
 let welcomeProgress = -1;
+let welcomeReleaseAt = 0;
+let welcomeReleaseRange = 0;
+let welcomeDriftOffset = 0;
 
 function positionWelcomeItem(item, centerX, top, scale) {
   const shiftX = centerX - item.offsetWidth / 2 - item.offsetLeft;
@@ -71,10 +74,7 @@ function measureWelcome() {
   const width = hero.clientWidth;
   const compact = width < 620;
   welcomeThreshold = Math.round(Math.min(52, Math.max(32, viewportHeight * .065)));
-  welcomeTravel = Math.max(
-    Math.min(440, Math.max(180, viewportHeight * .55)),
-    viewportHeight - hero.offsetHeight + 20
-  );
+  welcomeTravel = Math.min(440, Math.max(180, viewportHeight * .55));
   const nameScale = Math.min(1.16, width * .9 / welcomeName.offsetWidth);
   const portraitWidth = Math.min(compact ? 100 : 124, Math.max(45, viewportHeight * .155));
   const portraitScale = portraitWidth / welcomeProfile.offsetWidth;
@@ -89,6 +89,8 @@ function measureWelcome() {
   welcomeStage.style.setProperty('--welcome-header', headerHeight + 'px');
   welcomeStage.style.setProperty('--welcome-height', viewportHeight + 'px');
   welcomeStage.style.setProperty('--welcome-travel', welcomeTravel + 'px');
+  welcomeReleaseAt = parseFloat(getComputedStyle(welcomeStage, '::after').blockSize) || welcomeTravel;
+  welcomeReleaseRange = Math.min(90, Math.max(0, welcomeReleaseAt - welcomeTravel) * .68);
   welcomeStage.style.setProperty('--welcome-title-top', titleTop + 'px');
   welcomeStage.style.setProperty('--welcome-greeting-x', nameCenter - welcomeName.offsetWidth * nameScale / 2 + 'px');
   const nameShift = positionWelcomeItem(welcomeName, nameCenter, titleTop, nameScale);
@@ -114,9 +116,40 @@ function measureWelcome() {
   scheduleReadingPosition();
 }
 
+// The integral of a smoothstep speed ramp, followed by motion at full speed.
+function easedDistance(distance, ramp) {
+  const t = Math.max(0, Math.min(1, distance / ramp));
+  return ramp * t ** 3 * (1 - t / 2) + Math.max(0, distance - ramp);
+}
+
+function welcomeScrollOffset(top) {
+  if (motionPreference.matches || !welcomeReleaseRange) return 0;
+
+  const readingSpeed = .19;
+  const approach = Math.min(120, (welcomeTravel - welcomeThreshold) * .42);
+  const approachStart = welcomeTravel - approach;
+  const approachMidpoint = welcomeTravel - approach / 2;
+  // Offset the release ramp so it rejoins the natural sticky path at full speed.
+  const releaseCenter = welcomeReleaseAt +
+    (welcomeReleaseAt - approachMidpoint) * readingSpeed / (1 - readingSpeed);
+  if (top <= approachStart || top >= releaseCenter + welcomeReleaseRange) return 0;
+
+  const drift = readingSpeed * easedDistance(top - approachStart, approach);
+  const release = (1 - readingSpeed) * easedDistance(
+    top - (releaseCenter - welcomeReleaseRange), 2 * welcomeReleaseRange,
+  );
+  return Math.max(0, top - welcomeReleaseAt) - drift - release;
+}
+
 function updateWelcome(top) {
+  const driftOffset = welcomeScrollOffset(top);
+  if (driftOffset !== welcomeDriftOffset) {
+    welcomeDriftOffset = driftOffset;
+    hero.style.setProperty('--welcome-drift-offset', driftOffset + 'px');
+  }
+
   const raw = Math.min(1, Math.max(0, top - welcomeThreshold) / (welcomeTravel - welcomeThreshold));
-  const next = motionPreference.matches ? Number(raw >= .5) : raw * raw * (3 - 2 * raw);
+  const next = motionPreference.matches ? Number(raw >= .5) : raw ** 3 * (10 - 15 * raw + 6 * raw ** 2);
   if (next === welcomeProgress) return;
   welcomeProgress = next;
   welcomeStage.style.setProperty('--welcome-progress', next);
@@ -203,23 +236,38 @@ updateReadingPosition();
 
 if ('IntersectionObserver' in window) {
   const items = document.querySelectorAll('.site-section > :is(h2, .entry)');
+  const seen = new WeakSet();
 
   const reveals = new IntersectionObserver((changes) => {
-    for (const { target, isIntersecting } of changes) {
-      if (!isIntersecting) target.classList.remove('section-arrival');
-    }
-
-    if (motionPreference.matches) return;
-
     const entering = changes
-      .filter((change) => change.isIntersecting)
+      .filter(({ target, isIntersecting }) => isIntersecting && !seen.has(target))
       .sort((first, next) => first.boundingClientRect.top - next.boundingClientRect.top);
 
     entering.forEach(({ target }, index) => {
+      seen.add(target);
+      if (motionPreference.matches || target.matches(':focus-within')) return;
       target.style.setProperty('--arrival-delay', Math.min(index, 3) * 55 + 'ms');
       target.classList.add('section-arrival');
     });
   });
 
-  items.forEach((item) => reveals.observe(item));
+  // Keep the current visit when an entry briefly crosses a viewport edge.
+  const resets = new IntersectionObserver((changes) => {
+    for (const { target, isIntersecting } of changes) {
+      if (isIntersecting) continue;
+      seen.delete(target);
+      target.classList.remove('section-arrival');
+    }
+  }, { rootMargin: '150px 0px' });
+
+  for (const item of items) {
+    reveals.observe(item);
+    resets.observe(item);
+    item.addEventListener('focusin', () => item.classList.remove('section-arrival'));
+  }
+
+  motionPreference.addEventListener('change', () => {
+    if (!motionPreference.matches) return;
+    for (const item of items) item.classList.remove('section-arrival');
+  });
 }
