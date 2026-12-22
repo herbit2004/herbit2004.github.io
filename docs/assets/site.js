@@ -220,6 +220,47 @@ function scheduleReadingPosition() {
   if (!frameId) frameId = window.requestAnimationFrame(updateReadingPosition);
 }
 
+function prepareTextArrival(block, segmenter, phraseLength) {
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+  const phrases = [];
+  for (const node of textNodes) {
+    if (!node.data.trim()) continue;
+    const chunks = [];
+    let phrase = '';
+    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
+      if (isWordLike && phrase.length >= phraseLength) {
+        chunks.push(phrase);
+        phrase = '';
+      }
+      phrase += segment;
+    }
+    chunks.push(phrase);
+
+    const replacement = document.createDocumentFragment();
+    for (const chunk of chunks) {
+      const span = document.createElement('span');
+      span.textContent = chunk;
+      replacement.append(span);
+      phrases.push(span);
+    }
+    node.replaceWith(replacement);
+  }
+
+  phrases.forEach((phrase, index) => {
+    phrase.className = 'text-phrase';
+    phrase.style.setProperty('--phrase-order', index / Math.max(1, phrases.length - 1));
+  });
+}
+
+if ('Segmenter' in Intl) {
+  const segmenter = new Intl.Segmenter(root.lang, { granularity: 'word' });
+  const phraseLength = root.lang.startsWith('zh') ? 13 : 26;
+  prepareTextArrival(introduction, segmenter, phraseLength);
+}
+
 window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
 window.addEventListener('resize', measureWelcome, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);

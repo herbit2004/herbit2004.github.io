@@ -14,6 +14,7 @@
   let width = 0;
   let height = 0;
   let particles = [];
+  let linkParticles = [];
   let frame = 0;
   let lastFrame = 0;
   let elapsed = 0;
@@ -115,6 +116,8 @@
     particles = ribbonAnchors().map(createParticle).concat(
       Array.from({ length: count }, () => createParticle()),
     );
+    const linkStride = width < 620 ? 12 : 13;
+    linkParticles = particles.filter((_, index) => index % linkStride === 0);
     schedule();
   }
 
@@ -148,7 +151,7 @@
     };
     context.clearRect(0, 0, width, height);
     for (const particle of particles) drawParticle(particle, view);
-    if (width >= 760 && dispersed > .94) drawLinks();
+    drawLinks();
     schedule();
   }
 
@@ -199,23 +202,86 @@
   }
 
   function drawLinks() {
-    const linkDistance = 62;
-    context.strokeStyle = palette[1];
-    context.lineWidth = .55;
-    for (let index = 0; index < particles.length; index += 10) {
-      const point = particles[index];
-      for (let neighbor = index + 10; neighbor < particles.length; neighbor += 10) {
-        const next = particles[neighbor];
-        const distance = Math.hypot(point.x - next.x, point.y - next.y);
-        if (distance >= linkDistance) continue;
+    const compact = width < 620;
+    const linkDistance = compact ? 42 + 44 * dispersed : 46 + 66 * dispersed;
+    const minDistanceSquared = (linkDistance * .18) ** 2;
+    const maxDistanceSquared = linkDistance ** 2;
+    const preferredDistanceSquared = (linkDistance * .64) ** 2;
+    const maxLinks = 3;
+    const points = linkParticles.filter(({ x, y }) =>
+      x >= -edge && x <= width + edge && y >= -edge && y <= height + edge);
+    const links = points.map(() => []);
 
-        context.globalAlpha = .12 * (1 - distance / linkDistance) * dispersed;
-        context.beginPath();
-        context.moveTo(point.x, point.y);
-        context.lineTo(next.x, next.y);
-        context.stroke();
+    for (let index = 0; index < points.length; index++) {
+      const slots = maxLinks - links[index].length;
+      if (!slots) continue;
+
+      const point = points[index];
+      const nearby = [];
+      for (let neighbor = index + 1; neighbor < points.length; neighbor++) {
+        if (links[neighbor].length >= maxLinks) continue;
+        const next = points[neighbor];
+        const distanceSquared = (point.x - next.x) ** 2 + (point.y - next.y) ** 2;
+        if (distanceSquared > minDistanceSquared && distanceSquared < maxDistanceSquared) {
+          const score = Math.abs(distanceSquared - preferredDistanceSquared);
+          nearby.push({ neighbor, distanceSquared, score });
+        }
+      }
+
+      nearby.sort((first, second) => first.score - second.score);
+      for (const { neighbor, distanceSquared } of nearby.slice(0, slots)) {
+        const distance = Math.sqrt(distanceSquared);
+        links[index].push({ neighbor, distance });
+        links[neighbor].push({ neighbor: index, distance });
       }
     }
+
+    context.strokeStyle = palette[1];
+    context.lineWidth = .78;
+    const visited = new Set();
+    for (let index = 0; index < points.length; index++) {
+      if (visited.has(index) || !links[index].length) continue;
+
+      const group = [index];
+      visited.add(index);
+      for (const member of group) {
+        for (const { neighbor } of links[member]) {
+          if (visited.has(neighbor)) continue;
+          group.push(neighbor);
+          visited.add(neighbor);
+        }
+      }
+      if (group.length < 4) continue;
+
+      const xs = group.map((member) => points[member].x);
+      const ys = group.map((member) => points[member].y);
+      const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      const spread = Math.min(1, Math.max(0, (span / linkDistance - .85) / .65));
+      const presence = spread * Math.min(1, (group.length - 3) / 3);
+      if (!presence) continue;
+
+      for (const member of group) {
+        for (const { neighbor, distance } of links[member]) {
+          if (neighbor > member) {
+            drawLink(points[member], points[neighbor], distance / linkDistance, presence);
+          }
+        }
+      }
+    }
+  }
+
+  function drawLink(point, next, relativeDistance, presence) {
+    const midpointX = (point.x + next.x) / 2;
+    const midpointY = (point.y + next.y) / 2;
+    const pointerDistance = Math.hypot(midpointX - pointer.x, midpointY - pointer.y);
+    const proximity = Math.max(0, 1 - pointerDistance / 150);
+    const baseOpacity = .11 + .20 * dispersed;
+    const falloff = (1 - relativeDistance) ** .72;
+    context.globalAlpha = (baseOpacity + .15 * proximity) * falloff * presence;
+    context.beginPath();
+    context.moveTo(point.x, point.y);
+    context.lineTo(next.x, next.y);
+    context.stroke();
   }
 
   function schedule() {
