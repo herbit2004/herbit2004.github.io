@@ -403,6 +403,7 @@ a {
 
 .welcome-stage[data-welcome-ready] .introduction p:nth-child(2) { --paragraph-start: .32; }
 .welcome-stage[data-welcome-ready] .introduction p:nth-child(3) { --paragraph-start: .41; }
+.welcome-stage[data-welcome-ready] .introduction p:nth-child(4) { --paragraph-start: .49; }
 
 .welcome-stage[data-welcome-ready] .education-timeline .timeline-row {
   --education-visibility: clamp(0, (var(--welcome-progress, 0) - var(--education-start, .47)) * 2.5, 1);
