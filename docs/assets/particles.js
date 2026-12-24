@@ -39,7 +39,7 @@
   });
   const orderedSlices = slices.slice();
   let width, height, centerX, centerY, size, radius;
-  let field = [], edges = [], boxes = [];
+  let field = [], edges = [];
   let reach, headerHeight;
   let chapter = 0, web, webTheme, webPosition;
   let offset = Math.max(0, scrollY - Number(welcome.style.getPropertyValue('--release-at')));
@@ -108,7 +108,7 @@
       }
       const mark = {
         u, v, band: p.band, phase: random() * turn, hub: false, rank: p.rank,
-        hover: 0, energy: 0, space: 1, edges: [], ring: 0,
+        hover: 0, energy: 0, edges: [], ring: 0,
         pushX: 0, pushY: 0, thread: 0,
       };
       field.push(mark);
@@ -161,28 +161,63 @@
     }
   }
 
-  // Keep the printed contrast low near type. Only the softly varying ink
-  // changes here, so opening an abstract cannot move a single node.
+  // Cache one low-resolution opacity mask in page coordinates. Each cell
+  // uses the strongest coverage, so neighbouring blocks never stack.
+  const main = welcome.parentElement;
+  const hero = welcome.querySelector('.hero');
+  const mask = document.createElement('canvas');
+  const brush = mask.getContext('2d');
+  const cell = 5;
+  const maskStrength = .75;
+  let maskLeft = 0, maskDirty = true;
+
+  function invalidateMask() {
+    maskDirty = true;
+    schedule();
+  }
+
   function measureCopy() {
-    const main = welcome.parentElement;
-    const hero = welcome.querySelector('.hero');
-    headerHeight = parseFloat(welcome.style.getPropertyValue('--welcome-header'));
+    // Keep a long, soft falloff around text even in a narrow viewport.
+    const feather = Math.round(Math.max(60, Math.min(88, width * .065)));
     const release = Number(welcome.style.getPropertyValue('--release-at'));
-    boxes = [];
+    maskLeft = main.offsetLeft - feather;
+    const columns = Math.ceil((main.offsetWidth + 2 * feather) / cell);
+    const rows = Math.ceil((main.offsetHeight - release + headerHeight + feather) / cell);
+    if (mask.width !== columns) mask.width = columns;
+    if (mask.height !== rows) mask.height = rows;
+    const image = brush.createImageData(mask.width, mask.height);
     for (const element of main.querySelectorAll(
-      'h1,h2,.hero-profile,.introduction,.education-timeline,.publication-entry,' +
-      '.project-copy > *,.work-heading > *,.work-copy > *,details[open] .project-modules,summary,.entry-identities'
+      'h1,h2,h3,.profile-links,.introduction,.timeline-meta,.education-copy,.timeline-identity,' +
+      '.entry > p,.entry-link,.project-copy > p,.work-heading > p,.work-copy > *,.entry-identity,' +
+      '.sketch-list,.sketch-controls,summary,details[open] .publication-abstract,details[open] .project-modules > div'
     )) {
       if (!element.offsetWidth || !element.offsetHeight) continue;
+      // Use the resting layout, independent of entrance transforms.
       const parent = hero.contains(element) ? hero : main;
-      let x = main.offsetLeft, y = headerHeight - (parent === hero ? 0 : release);
+      let left = feather, top = headerHeight - (parent === hero ? 0 : release);
       for (let el = element; el && el !== parent; el = el.offsetParent) {
-        x += el.offsetLeft;
-        y += el.offsetTop;
+        left += el.offsetLeft;
+        top += el.offsetTop;
       }
-      const box = { left: x, top: y, right: x + element.offsetWidth, bottom: y + element.offsetHeight };
-      boxes.push(box);
+      const right = left + element.offsetWidth, bottom = top + element.offsetHeight;
+      const x0 = Math.max(0, Math.floor((left - feather) / cell));
+      const x1 = Math.min(mask.width, (right + feather) / cell);
+      const y0 = Math.max(0, Math.floor((top - feather) / cell));
+      const y1 = Math.min(mask.height, (bottom + feather) / cell);
+      for (let row = y0; row < y1; row++) {
+        const y = (row + .5) * cell;
+        const dy = Math.max(0, top - y, y - bottom);
+        for (let col = x0; col < x1; col++) {
+          const x = (col + .5) * cell;
+          const dx = Math.max(0, left - x, x - right);
+          const i = (row * mask.width + col) * 4 + 3;
+          const coverage = 1 - smooth(Math.sqrt(dx * dx + dy * dy) / feather);
+          image.data[i] = Math.max(image.data[i], 255 * coverage);
+        }
+      }
     }
+    brush.putImageData(image, 0, 0);
+    maskDirty = false;
   }
 
   // Match the heading colour without moving the network. The cover
@@ -198,16 +233,6 @@
       ? `color-mix(in srgb, ${from || color}, ${to} ${t * 100}%)`
       : from || color);
     return web;
-  }
-
-  function spaceAt(x, y, padding = 0) {
-    let gap = 24;
-    for (const b of boxes) {
-      const distance = Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom) - padding;
-      if (distance <= 0) return 0;
-      gap = Math.min(gap, distance);
-    }
-    return smooth(gap / 24);
   }
 
   function moveField(delta, still) {
@@ -236,14 +261,12 @@
       p.x = x + p.pushX;
       p.y = y + p.pushY;
       p.hover = mix(p.hover, direct, ease);
-      p.space = spaceAt(p.x, p.y + offset);
       p.target = direct;
-      p.score = direct * p.space;
-      if (p.score <= .015) continue;
-      if (!first || p.score > first.score) {
+      if (direct <= .015) continue;
+      if (!first || direct > first.target) {
         second = first;
         first = p;
-      } else if (!second || p.score > second.score) second = p;
+      } else if (!second || direct > second.target) second = p;
     }
 
     for (const edge of edges) {
@@ -258,7 +281,7 @@
     for (const p of field) {
       const speed = p.target > p.energy ? 12 : 4;
       p.energy = mix(p.energy, p.target, quiet ? ease : 1 - Math.exp(-delta * speed));
-      const selected = (p === first || p === second) ? Math.sqrt(p.score) : 0;
+      const selected = (p === first || p === second) ? Math.sqrt(p.target) : 0;
       p.thread = quiet ? 0 : mix(p.thread, selected, ease);
     }
   }
@@ -295,20 +318,15 @@
     for (const { a, b, printed, local } of edges) {
       const energy = Math.max(a.hover, b.hover) * local;
       if (!printed && energy < .015) continue;
-      const space = Math.min(a.space, b.space, spaceAt((a.x + b.x) / 2, (a.y + b.y) / 2 + offset));
-      if (!space) continue;
-      context.globalAlpha = reveal * space * ((printed ? .055 : 0) + energy * .48);
+      context.globalAlpha = reveal * ((printed ? .055 : 0) + energy * .48);
       context.strokeStyle = web[a.band];
       traceEdge(a, b);
     }
-    const room = spaceAt(pointer.x, pointer.y + offset);
-    if (!room || pointer.y <= headerHeight) return;
+    if (pointer.y <= headerHeight) return;
     for (const p of field) {
       if (p.thread < .01) continue;
       const length = Math.hypot(pointer.x - p.x, pointer.y - p.y);
-      const middle = spaceAt((pointer.x + p.x) / 2, (pointer.y + p.y) / 2 + offset);
-      context.globalAlpha = reveal * p.thread * Math.min(room, middle, p.space) * .62 *
-        smooth(1.5 - length / reach);
+      context.globalAlpha = reveal * p.thread * .62 * smooth(1.5 - length / reach);
       context.strokeStyle = web[p.band];
       traceEdge(pointer, p);
     }
@@ -343,25 +361,18 @@
   function drawArtwork(progress, target, delta, still) {
     const ink = palettes[root.dataset.theme];
     const onCover = progress < .84;
-    // Dim promptly as text enters, then recover more gently on the way back.
+    // On a fast flick, fade the whole ribbon evenly as the intro arrives.
     const copyTarget = smooth((target - .42) / .34);
     const fade = copyTarget > copyPresence ? 45 : 13;
     copyPresence = still ? copyTarget : mix(copyPresence, copyTarget, 1 - Math.exp(-delta * fade));
     const reading = copyPresence * (1 - smooth((progress - .46) / .32));
-    const textInk = .05 + .115 * smooth((progress - .15) / .16);
+    const ribbonOpacity = mix(1, .15 + .51 * smooth((progress - .1) / .3), reading);
     if (onCover) shapePath();
     if (progress > 0) moveField(delta, still);
     const round = smooth((progress - .065) / .215);
     const network = smooth((progress - .8) / .18);
     const web = network ? webInks(ink) : ink;
-    if (network) {
-      drawConnections(network, web);
-      // A routed elbow can cross text even when both ends are clear.
-      for (const b of boxes) {
-        if (b.bottom < offset || b.top > offset + height) continue;
-        context.clearRect(b.left - 3, b.top - offset - 3, b.right - b.left + 6, b.bottom - b.top + 6);
-      }
-    }
+    if (network) drawConnections(network, web);
     const outline = 1 - smooth((progress - .08) / .26);
     if (outline) {
       context.lineWidth = Math.max(.9, size / 345) * outline;
@@ -378,7 +389,6 @@
       let x = dest?.x ?? p.u * width;
       let y = dest?.y ?? p.v * height;
       let r = radius;
-      const rest = dest ? dest.space * (.065 + .84 * dest.energy) : 0;
       let alpha = .18;
       if (onCover) {
         const delay = .04 * (1 + Math.sin(3 * turn * p.i / slices.length));
@@ -389,7 +399,7 @@
         r = mix(p.radius, r, separate) * (dest ? 1 : 1 - release);
         alpha = mix(1, .18, smooth((progress - .12) / .4));
       }
-      if (dest) alpha = mix(alpha, rest, smooth((progress - .58) / .23));
+      if (dest) alpha = mix(alpha, .065 + .84 * dest.energy, smooth((progress - .58) / .23));
       // Open four seeds into their respective ribbons. The same points
       // continue along the scroll path if the visitor moves immediately.
       let rounding = round;
@@ -405,15 +415,12 @@
         if (index) alpha *= smooth(age / .08);
         rounding = mix(1, round, grown);
       }
-      // On a fast flick the text can arrive first. Keep the moving colours
-      // visible in open space without printing a heavy ribbon over the copy.
-      if (reading > .001) alpha *= mix(1, mix(textInk, .66, spaceAt(x, y + offset, r)), reading);
+      alpha *= ribbonOpacity;
       if (r < .22) continue;
       const junction = dest ? dest.ring * network : 0;
       if (network && dest) {
         r *= 1 + (.68 + .8 * style.research + .36 * style.experience) * junction +
           .4 * dest.energy;
-        if (alpha < .008) continue;
         // Knock the wire out of the centre of each port or milestone.
         context.globalAlpha = network;
         context.globalCompositeOperation = 'destination-out';
@@ -445,16 +452,26 @@
       }
       if (outline) context.stroke();
     }
+    // Fade the finished drawing once so even a line crossing several
+    // paragraphs stays sharp and continuous.
+    if (copyPresence > .001) {
+      if (maskDirty) measureCopy();
+      context.globalCompositeOperation = 'destination-out';
+      context.globalAlpha = maskStrength * copyPresence;
+      context.drawImage(mask, 0, offset / cell, mask.width, height / cell,
+        maskLeft, 0, mask.width * cell, height);
+      context.globalCompositeOperation = 'source-over';
+    }
     context.globalAlpha = 1;
   }
 
   function measureArt() {
     const rect = artwork.getBoundingClientRect();
+    headerHeight = parseFloat(welcome.style.getPropertyValue('--welcome-header'));
     centerX = rect.left + rect.width / 2;
-    centerY = parseFloat(welcome.style.getPropertyValue('--welcome-header')) + artwork.offsetTop + rect.height / 2;
+    centerY = headerHeight + artwork.offsetTop + rect.height / 2;
     size = rect.width;
-    measureCopy();
-    schedule();
+    invalidateMask();
   }
 
   function resize() {
@@ -535,7 +552,8 @@
     });
     schedule();
   });
-  if ('ResizeObserver' in window) new ResizeObserver(measureCopy).observe(welcome.parentElement);
+  if ('ResizeObserver' in window) new ResizeObserver(invalidateMask).observe(main);
+  document.addEventListener('toggle', invalidateMask, true);
   welcome.addEventListener('artpointer', ({ detail }) => {
     pointer.x = detail?.x ?? -1000;
     pointer.y = detail?.y ?? -1000;

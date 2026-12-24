@@ -23,10 +23,10 @@
   <link rel="icon" href="assets/images/favicon.png?v=10" type="image/png" sizes="64x64">
   <link rel="icon" href="assets/images/favicon.svg?v=10" type="image/svg+xml" sizes="any">
   <link rel="preload" href="assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css?v=54">
-  <script src="assets/site.js?v=36" defer></script>
-  <script src="assets/prints.js?v=4" defer></script>
-  <script src="assets/particles.js?v=29" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=65">
+  <script src="assets/site.js?v=43" defer></script>
+  <script src="assets/prints.js?v=6" defer></script>
+  <script src="assets/particles.js?v=34" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -347,6 +347,94 @@
             </dl>
           </details>
         </article>
+
+        <section class="sketches" id="sketches" aria-labelledby="sketches-title">
+          <div class="sketch-heading">
+            <h3 id="sketches-title">Code Sketches</h3>
+            <div class="sketch-controls" hidden>
+              <button type="button" aria-controls="sketch-list" aria-label="Previous sketch">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+              </button>
+              <button class="sketch-playback" type="button" aria-controls="sketch-list"
+                      aria-label="Pause slideshow" data-pause="Pause slideshow" data-play="Play slideshow">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path class="pause-mark" d="M8 5V19M16 5V19"/>
+                  <path class="play-mark" d="M6 4L20 12 6 20Z"/>
+                </svg>
+              </button>
+              <button type="button" aria-controls="sketch-list" aria-label="Next sketch">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+              </button>
+            </div>
+          </div>
+          <ul class="sketch-list" id="sketch-list" role="list">
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/KEYS-MIDI/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="keys" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2025-08">Aug</time> – <time datetime="2025-09">Sep 2025</time></span>
+                    <span class="sketch-action">Play piano <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>KEYS-MIDI</h4>
+                  <p>With AI coding tools still in their early days, I turned my computer keyboard into a piano, then added multitrack recording and a MIDI editor.</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/sprite-pet-studio/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="pet" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-07">Jul 2026</time></span>
+                    <span class="sketch-action">Visit site <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>SpritePet Studio</h4>
+                  <p>When vibe coding took off, desktop pets became a popular way to pass the time between prompts. I built a macOS editor around the Codex Pet format, with custom triggers, frame-by-frame controls and a fixed canvas for aligning AI-generated sprites.</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/HKUSTsandbox/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="campus" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-09">Sep 2026</time></span>
+                    <span class="sketch-action">Explore <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>HKUST Sandbox</h4>
+                  <p>When I first got to HKUST, I was curious about what the new Sol model could do and what life at Clear Water Bay might be like. So I built a 3D version of campus and went exploring in my browser.</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://github.com/herbit2004/Multi-Step-Narrative-Generation" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="story" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2025-08">Aug 2025</time></span>
+                    <span class="sketch-action">GitHub <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>Multi-Step Narrative Generation</h4>
+                  <p>What does a model need to remember to write the next chapter? Across six versions, I tried outlines, running summaries and the last lines of the previous chapter.</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/COMP5331-Knowledge-Discovery-in-Databases-Knowledge-Base/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="knowledge" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-09">Sep</time> – <time datetime="2026-12">Dec 2026</time></span>
+                    <span class="sketch-action">Browse notes <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>COMP5331 Knowledge Base</h4>
+                  <p>While studying for COMP5331, I kept flipping between lecture slides and past papers. I linked the questions to the concepts in my notes so I could trace a problem back to the slide where I first saw the idea.</p>
+                </div>
+              </a>
+            </li>
+          </ul>
+        </section>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
         <h2 id="experience-title"><span>Experience</span><svg class="section-mark" aria-hidden="true" viewBox="0 0 56 56"><path d="M28 28C17 10 2 12 2 28s15 18 26 0 26-16 26 0-15 18-26 0Z"/></svg></h2>

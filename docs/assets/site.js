@@ -17,6 +17,7 @@ const hero = welcomeStage.querySelector('.hero');
 const welcomeName = hero.querySelector('h1');
 const welcomeProfile = hero.querySelector('.hero-profile');
 const introduction = hero.querySelector('.introduction');
+const sketches = document.getElementById('sketches');
 const educationMarks = Array.from(hero.querySelectorAll('.education-timeline .timeline-identity'));
 
 function syncThemeControls() {
@@ -275,7 +276,7 @@ function updateChapters(top, height, remaining, headerBottom) {
 
 // Prepare each offscreen item before it can be painted. Starting a keyframe
 // only after an intersection callback can expose one fully rendered frame.
-const arrivals = Array.from(document.querySelectorAll('.site-section > :is(h2, .entry)'),
+const arrivals = Array.from(document.querySelectorAll('.site-section > :is(h2, .entry, .sketches)'),
   target => ({ target, lastVisible: null }));
 function finishArrival(target) {
   target.classList.remove('arrival-pending', 'section-arrival');
@@ -327,6 +328,9 @@ function updateReadingPosition() {
   updateArrivals(top, page.clientHeight);
   updateChapters(top, page.clientHeight, remaining, header.getBoundingClientRect().bottom);
   const activeLink = links[Math.round(chapterPosition) - 1]?.link || null;
+  const sketchBounds = sketches?.getBoundingClientRect();
+  const inSketches = sketchBounds && sketchBounds.top < page.clientHeight * .5 &&
+    sketchBounds.bottom > page.clientHeight * .35;
   const offset = Math.max(0, top - welcomeReleaseAt) - welcomeDriftOffset;
   welcomeStage.dispatchEvent(new CustomEvent('artprogress', { detail: { offset, chapterPosition } }));
   floating = nextFloating;
@@ -345,7 +349,8 @@ function updateReadingPosition() {
     activeLink?.setAttribute('aria-current', 'location');
     revealIndexLink(activeLink || links[0].link);
   }
-  const hash = activeLink?.hash || (top >= welcomeTravel * .65 ? '#profile' : '');
+  const hash = inSketches ? '#sketches' :
+    activeLink?.hash || (top >= welcomeTravel * .65 ? '#profile' : '');
   if (languagePage.hash !== hash) {
     languagePage.hash = hash;
     languageLink.href = languagePage.href;
@@ -400,6 +405,239 @@ if ('Segmenter' in Intl) {
 window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
 window.addEventListener('resize', measureWelcome, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);
+
+function setupSketches(section) {
+  const strip = section.querySelector('.sketch-list');
+  const controls = section.querySelector('.sketch-controls');
+  const [prev, playback, next] = controls.querySelectorAll('button');
+  const items = Array.from(strip.children);
+  const count = items.length;
+  if (count < 2) return;
+
+  // Keep native scrolling and spare cards in both directions. Only one
+  // copy of each link is interactive or exposed to assistive technology.
+  const copy = () => items.map(item => {
+    const clone = item.cloneNode(true);
+    clone.inert = true;
+    return clone;
+  });
+  strip.prepend(...copy());
+  strip.append(...copy());
+  const slides = Array.from(strip.children);
+  const captions = slides.map(item => item.querySelector('.sketch-caption'));
+  const wrap = value => ((value % count) + count) % count;
+  let stride = 0, position = count, written = 0, first = -1, leading = -1;
+  let frame, idle, pointer, moved, narrow, centerOffset;
+  let visible = !('IntersectionObserver' in window), paused = motionPreference.matches;
+
+  // A stationary alpha tile keeps the flat illustrations free of vertical
+  // colour bands. It is measured with the strip, never on animation frames.
+  let lastMask;
+  function updateMask(contentWidth) {
+    const scale = Math.min(window.devicePixelRatio || 1, 3);
+    const width = Math.round(strip.clientWidth * scale);
+    const edge = Math.round((strip.clientWidth - contentWidth) * (narrow ? .5 : 1) * scale);
+    const key = [width, edge, scale].join('/');
+    if (key === lastMask || edge < 2) return;
+    const tile = document.createElement('canvas');
+    tile.width = width;
+    tile.height = 64;
+    const ctx = tile.getContext('2d');
+    if (!ctx) return;
+    const pixels = ctx.createImageData(width, tile.height);
+    pixels.data.fill(255);
+    let seed = 17;
+    for (let x = 0; x < edge; x++) {
+      const t = x / (edge - 1);
+      const alpha = 255 * t * t * (3 - 2 * t);
+      const strength = Math.min(alpha, 255 - alpha, 1.5);
+      for (let y = 0; y < tile.height; y++) {
+        // Zero-mean dither with a fixed seed, so resizing can't make it crawl.
+        seed = Math.imul(seed, 1664525) + 1013904223;
+        const noise = ((seed >>> 24) - ((seed >>> 8) & 255)) / 255;
+        const i = y * width;
+        pixels.data[(i + x) * 4 + 3] = pixels.data[(i + width - x - 1) * 4 + 3] = alpha + noise * strength;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    strip.style.maskSize = '100% ' + tile.height / scale + 'px';
+    strip.style.maskImage = 'url(' + tile.toDataURL() + ')';
+    lastMask = key;
+  }
+
+  function syncCards() {
+    const start = Math.min(slides.length - count, Math.max(0, Math.floor(position + .001)));
+    if (first !== start && !strip.querySelector(':focus-visible')) {
+      first = start;
+      slides.forEach((item, i) => { item.inert = i < first || i >= first + count; });
+    }
+    if (!narrow) return;
+    // On phones the artwork moves, but the caption stays readable in
+    // full. Switch captions when the next print occupies more of the view.
+    const center = Math.round(position + centerOffset);
+    if (leading !== wrap(center)) {
+      leading = wrap(center);
+      captions.forEach((caption, i) => caption.classList.toggle('is-current', i % count === leading));
+    }
+    if (captions[center]) captions[center].style.translate = (written - center * stride) + 'px 0';
+  }
+
+  function paint(value) {
+    // Keep the actual focused copy in view until focus leaves the strip.
+    position = strip.matches(':focus-within') && strip.querySelector(':focus-visible')
+      ? value : count + wrap(value);
+    strip.scrollLeft = position * stride;
+    written = strip.scrollLeft;
+    syncCards();
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    clearTimeout(idle);
+    frame = idle = 0;
+  }
+  function play() {
+    stop();
+    if (paused || !visible || document.hidden || controls.hidden || pointer ||
+        section.querySelector(':focus-visible:not(.sketch-playback)')) return;
+    // Integrate time, not rounded scrollLeft readings. The clock starts
+    // here again after any interruption, with no off-screen catch-up.
+    let last = performance.now();
+    function advance(now) {
+      const elapsed = Math.max(0, Math.min(now - last, 60));
+      last = now;
+      paint(position + elapsed / 9200);
+      frame = requestAnimationFrame(advance);
+    }
+    frame = requestAnimationFrame(advance);
+  }
+  function settle() {
+    stop();
+    if (pointer || strip.querySelector(':focus-visible')) return;
+    paint(position);
+    play();
+  }
+  function afterInput() {
+    stop();
+    if (!pointer) idle = setTimeout(settle, 850);
+  }
+  function measure() {
+    stop();
+    stride = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+    if (!stride) return;
+    const width = section.clientWidth;
+    controls.hidden = (count - 1) * stride + items[0].offsetWidth <= width + 1;
+    narrow = width < 1.5 * stride;
+    centerOffset = (width - items[0].offsetWidth) / (2 * stride);
+    strip.classList.toggle('is-looping', !controls.hidden);
+    updateMask(width);
+    if (!narrow) captions.forEach(caption => { caption.style.translate = ''; });
+    paint(position);
+    play();
+  }
+  function step(direction) {
+    stop();
+    const start = position;
+    const end = direction > 0 ? Math.floor(start + .08) + 1 : Math.ceil(start - .08) - 1;
+    const began = performance.now();
+    function advance(now) {
+      const t = motionPreference.matches ? 1 : Math.min(1, Math.max(0, now - began) / 520);
+      paint(start + (end - start) * (.5 - .5 * Math.cos(Math.PI * t)));
+      if (t < 1) frame = requestAnimationFrame(advance);
+      else afterInput();
+    }
+    frame = requestAnimationFrame(advance);
+  }
+  function setPaused(value) {
+    paused = value;
+    playback.classList.toggle('paused', paused);
+    playback.setAttribute('aria-label', paused ? playback.dataset.play : playback.dataset.pause);
+    play();
+  }
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  playback.addEventListener('click', () => setPaused(!paused));
+  motionPreference.addEventListener('change', () => setPaused(motionPreference.matches));
+  document.addEventListener('visibilitychange', play);
+  section.addEventListener('focusin', event => {
+    if (!event.target.matches(':focus-visible')) return;
+    stop();
+    const item = event.target.closest('.sketch-list li');
+    if (!item || !stride) return;
+    // Native focus scrolling considers a sliver at the mask edge visible.
+    // Keep a whole card inside the unfaded part of the strip.
+    const index = slides.indexOf(item);
+    const room = narrow ? 0 : (section.clientWidth - item.offsetWidth) / stride;
+    paint(Math.max(index - room, Math.min(index, strip.scrollLeft / stride)));
+  });
+  section.addEventListener('focusout', () => {
+    if (!frame) afterInput();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      play();
+    }).observe(strip);
+  }
+  strip.addEventListener('scroll', () => {
+    const left = strip.scrollLeft;
+    if (left === written || !stride) return;
+    // Only genuine swipes, trackpad events and keyboard scrolling take
+    // over. An autoplay frame must never cancel the following frame.
+    written = left;
+    position = left / stride;
+    syncCards();
+    afterInput();
+  }, { passive: true });
+  strip.addEventListener('wheel', event => {
+    if (event.deltaX || event.shiftKey) afterInput();
+  }, { passive: true });
+  strip.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const cards = Array.from(strip.querySelectorAll('li:not([inert]) a'));
+    const i = cards.indexOf(event.target);
+    if (i < 0) return;
+    event.preventDefault();
+    cards[wrap(i + (event.key === 'ArrowLeft' ? -1 : 1))].focus();
+  });
+
+  // Hover alone never stops the strip. Hold still for a click or tap,
+  // and capture only deliberate horizontal mouse drags.
+  strip.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    stop();
+    moved = false;
+    pointer = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft };
+  });
+  strip.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || pointer?.id !== event.pointerId || !(event.buttons & 1)) return;
+    const dx = event.clientX - pointer.x;
+    if (!moved && Math.abs(dx) < 6) return;
+    if (!moved) {
+      strip.setPointerCapture(event.pointerId);
+      strip.classList.add('is-dragging');
+      moved = true;
+    }
+    strip.scrollLeft = pointer.left - dx;
+  });
+  function endDrag(event) {
+    if (pointer?.id !== event.pointerId) return;
+    pointer = null;
+    strip.classList.remove('is-dragging');
+    afterInput();
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  strip.addEventListener('lostpointercapture', endDrag);
+  strip.addEventListener('click', event => {
+    if (moved && event.detail) event.preventDefault();
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(strip);
+  else window.addEventListener('resize', measure);
+  measure();
+  setPaused(paused);
+}
+if (sketches) setupSketches(sketches);
 
 // Native details groups collapse their previous member when another opens.
 // Follow the selected row only if that collapse would put it behind the nav.
@@ -532,10 +770,10 @@ function setLensShape(target) {
   const link = target.closest('a[href],button,summary');
   // Give a control sole use of the pointer. Use the same hit test for
   // scrolling under a stationary mouse, including the whole project print.
-  const point = link && link !== artStage ? null : { x: pointerX, y: pointerY };
+  const point = (link && link !== artStage) || target.closest('.is-dragging') ? null : { x: pointerX, y: pointerY };
   welcomeStage.dispatchEvent(new CustomEvent('artpointer', { detail: point }));
   const kind = link === artStage ? 'rotate' :
-    link?.matches('.publication-thumbnail') ? 'open' :
+    link?.matches('.publication-thumbnail,.sketch-card') ? 'open' :
     target.closest('.project-poster') ? (link.parentElement.open ? 'collapse' : 'expand') :
     link ? 'link' :
     target.closest('h1,h2,h3,p,dt,dd,time,.experience-notes') ? 'text' : 'diamond';

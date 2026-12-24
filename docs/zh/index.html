@@ -23,10 +23,10 @@
   <link rel="icon" href="../assets/images/favicon.png?v=10" type="image/png" sizes="64x64">
   <link rel="icon" href="../assets/images/favicon.svg?v=10" type="image/svg+xml" sizes="any">
   <link rel="preload" href="../assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/site.css?v=54">
-  <script src="../assets/site.js?v=36" defer></script>
-  <script src="../assets/prints.js?v=4" defer></script>
-  <script src="../assets/particles.js?v=29" defer></script>
+  <link rel="stylesheet" href="../assets/site.css?v=65">
+  <script src="../assets/site.js?v=43" defer></script>
+  <script src="../assets/prints.js?v=6" defer></script>
+  <script src="../assets/particles.js?v=34" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -347,6 +347,94 @@
             </dl>
           </details>
         </article>
+
+        <section class="sketches" id="sketches" aria-labelledby="sketches-title">
+          <div class="sketch-heading">
+            <h3 id="sketches-title">代码习作</h3>
+            <div class="sketch-controls" hidden>
+              <button type="button" aria-controls="sketch-list" aria-label="上一件习作">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+              </button>
+              <button class="sketch-playback" type="button" aria-controls="sketch-list"
+                      aria-label="暂停轮播" data-pause="暂停轮播" data-play="播放轮播">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path class="pause-mark" d="M8 5V19M16 5V19"/>
+                  <path class="play-mark" d="M6 4L20 12 6 20Z"/>
+                </svg>
+              </button>
+              <button type="button" aria-controls="sketch-list" aria-label="下一件习作">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+              </button>
+            </div>
+          </div>
+          <ul class="sketch-list" id="sketch-list" role="list">
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/KEYS-MIDI/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="keys" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2025-08">2025 年 8 月</time> – <time datetime="2025-09">9 月</time></span>
+                    <span class="sketch-action">试弹 <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>KEYS-MIDI</h4>
+                  <p>那时的 AI 编程工具还不太成熟。我用它们把电脑键盘变成了钢琴，又加上了多轨录音和 MIDI 编辑。</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/sprite-pet-studio/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="pet" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-07">2026 年 7 月</time></span>
+                    <span class="sketch-action">项目主页 <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>桌宠工坊</h4>
+                  <p>那阵子，不少人喜欢在 vibe coding 的间隙逗逗桌宠。我基于 Codex Pet 做了个 macOS 编辑器，能逐帧微调动作、自定义触发条件，还加了固定的参考画布，让 AI 生成的像素帧更容易对齐。</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/HKUSTsandbox/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="campus" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-09">2026 年 9 月</time></span>
+                    <span class="sketch-action">逛校园 <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>港科大三维沙盘</h4>
+                  <p>刚到科大时，我想试试新模型 Sol 的本事，也好奇接下来在清水湾的日子会是什么样。于是我把校园做成了三维沙盘，先在浏览器里逛了一圈。</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://github.com/herbit2004/Multi-Step-Narrative-Generation" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="story" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2025-08">2025 年 8 月</time></span>
+                    <span class="sketch-action">GitHub <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>多步叙事生成</h4>
+                  <p>让模型接着写下一章，需要提醒它哪些事？从故事大纲、前情提要到上一章的最后几段，我陆续试了六个版本。</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <a class="sketch-card" href="https://herbit2004.github.io/COMP5331-Knowledge-Discovery-in-Databases-Knowledge-Base/" draggable="false">
+                <svg class="sketch-print" aria-hidden="true" data-sketch="knowledge" viewBox="0 0 360 200"></svg>
+                <div class="sketch-caption">
+                  <div class="sketch-meta">
+                    <span><time datetime="2026-09">2026 年 9 月</time> – <time datetime="2026-12">12 月</time></span>
+                    <span class="sketch-action">翻笔记 <span aria-hidden="true">↗</span></span>
+                  </div>
+                  <h4>COMP5331 知识库</h4>
+                  <p>复习 COMP5331 时，我总在课件和历年试题之间来回翻。后来我把每页讲解、知识点和题目连成了一张图，做题时就能顺着它找回讲过这个方法的那一页。</p>
+                </div>
+              </a>
+            </li>
+          </ul>
+        </section>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
         <h2 id="experience-title"><span>经历</span><svg class="section-mark" aria-hidden="true" viewBox="0 0 56 56"><path d="M28 28C17 10 2 12 2 28s15 18 26 0 26-16 26 0-15 18-26 0Z"/></svg></h2>

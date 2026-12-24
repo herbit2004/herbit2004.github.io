@@ -667,7 +667,7 @@ h3 {
 }
 
 .timeline-row:first-of-type::before { inset-block-start: var(--axis-dot-top); }
-.timeline-row:last-of-type::before { inset-block-end: calc(100% - var(--axis-dot-top)); }
+.timeline-row:last-of-type::before { inset-block-end: calc(100% - var(--axis-dot-top) + 3px); }
 
 .timeline-row::after {
   inset-block-start: calc(var(--axis-dot-top) - 3px);
@@ -676,7 +676,6 @@ h3 {
   height: 6px;
   border: 1px solid var(--accent);
   border-radius: 50%;
-  background: var(--paper);
 }
 
 .timeline-row:first-of-type::after { background: var(--accent); }
@@ -714,7 +713,7 @@ h3 {
   --feature-start: calc(var(--feature-width) + var(--feature-gap));
 }
 :is(.project-entry,.work-entry) { padding: 0; position: relative; }
-:is(.project-entry,.work-entry) + .entry { margin-top: clamp(3.6rem, 6.5vw, 6.25rem); }
+:is(.project-entry,.work-entry) + :is(.entry,.sketches) { margin-top: clamp(3.6rem, 6.5vw, 6.25rem); }
 :is(.project-entry,.work-entry) .entry-meta {
   display: flex;
   flex-wrap: wrap;
@@ -849,6 +848,149 @@ h3 {
   font-weight: 570;
 }
 .project-modules dd { margin: .65rem 0 0; color: var(--muted); }
+.sketches { scroll-margin-top: calc(var(--header-height) + 1.15rem); }
+.sketch-heading, .sketch-controls, .sketch-meta, .sketch-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sketch-heading {
+  gap: .5rem;
+  margin-bottom: clamp(.85rem, 1.5vw, 1.4rem);
+  color: var(--muted);
+}
+.sketch-heading h3 {
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  font-weight: 500;
+  letter-spacing: -.015em;
+}
+.sketch-controls { gap: .22rem; }
+.sketch-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  color: inherit;
+  --hover-scale: 1.1;
+}
+.sketch-controls button:is(:hover,:focus-visible) { color: var(--accent); }
+.sketch-controls svg {
+  width: 1.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketch-playback svg { width: 1.35rem; stroke-width: 2.5; }
+.sketch-playback .play-mark { fill: currentColor; stroke: none; }
+.sketch-playback:not(.paused) .play-mark, .sketch-playback.paused .pause-mark { display: none; }
+.sketch-list {
+  --gap: clamp(1.25rem, 2.35vw, 2rem);
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
+  gap: var(--gap);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow: auto hidden;
+  overflow-anchor: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+/* Continue into the gutters. Only the moving strip fades, leaving the
+   heading, controls and the background network at full contrast. */
+.sketch-list.is-looping {
+  --bleed: min(2.8vw, 2.5rem);
+  --fade: calc(2 * var(--bleed));
+  margin-inline: calc(-1 * var(--bleed));
+  padding-inline: var(--bleed);
+  scroll-padding-inline: var(--bleed);
+  scroll-snap-type: none;
+  mask-repeat: repeat-y;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade),
+    #000 calc(100% - var(--fade)), transparent);
+}
+@media (max-width: 960px) {
+  .sketch-list.is-looping { --bleed: 2vw; }
+}
+/* The print can extend past the frame. Let its caption recede as a
+   whole before only a few clipped letters remain at the edge. */
+@media (width > 680px) {
+  @supports (animation-timeline: view(inline)) and (animation-range: entry 25%) {
+    .sketch-list.is-looping .sketch-card:not(:focus-visible) .sketch-caption {
+      animation: sketch-caption-visibility auto ease-in-out both;
+      animation-timeline: view(inline);
+    }
+    @keyframes sketch-caption-visibility {
+      0%, entry 19%, exit 81%, 100% { opacity: 0; }
+      entry 84%, exit 16% { opacity: 1; }
+    }
+  }
+}
+.sketch-list li { min-width: 0; scroll-snap-align: start; }
+.sketch-list li:last-child { scroll-snap-align: end; }
+.sketch-card {
+  --hover-scale: 1;
+  display: block;
+  text-decoration: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.sketch-card:focus-visible { outline: none; }
+.sketch-card:focus-visible h4 { text-decoration: underline; text-underline-offset: .15em; }
+.sketch-card:focus-visible .sketch-print { outline: 3px solid var(--ink); outline-offset: -5px; }
+.sketch-print { display: block; width: 100%; overflow: hidden; }
+.sketch-print:empty { display: none; }
+.sketch-meta {
+  gap: .6rem;
+  margin-block: 1rem .45rem;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 510;
+  font-variant-numeric: tabular-nums;
+}
+.sketch-action { gap: .22em; padding-right: .2em; font-weight: 590; color: var(--accent); }
+.sketch-action span { font-size: 1.15em; line-height: 1; }
+.sketch-card h4 {
+  margin: 0 0 .58rem;
+  font-size: clamp(1.45rem, 2.03vw, 1.8rem);
+  font-weight: 590;
+  line-height: 1.14;
+  letter-spacing: -.022em;
+  text-wrap: balance;
+}
+.sketch-card p { color: var(--muted); font-size: 1rem; line-height: 1.56; text-wrap: pretty; }
+.sketch-card p:lang(zh) { line-height: 1.8; }
+.sketch-card:is(:hover,:focus-visible) h4 { color: var(--accent); }
+@media (max-width: 1040px) {
+  .sketch-list { grid-auto-columns: calc((100% - var(--gap)) / 2); }
+}
+@media (max-width: 680px) {
+  .sketch-list { grid-auto-columns: 86%; }
+  .sketch-list.is-looping { --bleed: min(4.8vw, 1.9rem); --fade: var(--bleed); }
+  .sketch-controls { gap: 0; }
+  .sketch-controls button { width: clamp(2rem, 10.7vw, 2.75rem); }
+  .sketch-controls button:not(.sketch-playback) svg { width: 1.6rem; }
+  .sketch-meta { font-size: .82rem; }
+  .sketch-list.is-looping .sketch-card { pointer-events: none; }
+  .sketch-list.is-looping .sketch-print { pointer-events: auto; }
+  .sketch-list.is-looping .sketch-caption {
+    width: calc(100% / .86);
+    opacity: 0;
+  }
+  .sketch-list.is-looping .sketch-caption.is-current {
+    opacity: 1;
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
+  }
+}
+
 .work-entry {
   display: grid;
   grid-template-columns: var(--feature-width) minmax(0, 1fr);
@@ -916,9 +1058,23 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 
 @media (prefers-reduced-motion: no-preference) {
   .project-action { transition: color .28s, scale .32s var(--smooth); transform-origin: left; }
-  .project-print .print-layer {
+  .print-layer {
     transition: transform .75s var(--smooth) calc(var(--order) * 12ms);
   }
+  .sketch-card h4 { transition: color .25s; }
+  @media (max-width: 680px) {
+    .sketch-caption.is-current { animation: caption-arrival .23s ease-out; }
+    @keyframes caption-arrival { from { opacity: 0; } }
+  }
+  .sketch-action span { transition: transform .36s var(--smooth); }
+  .sketch-card:focus-visible .print-layer { transform: var(--shift); }
+  .sketches.section-arrival:not(:focus-within) .sketch-heading,
+  .sketches.section-arrival:not(:focus-within) .sketch-card {
+    animation: print-arrival .72s var(--smooth) calc(var(--arrival-delay, 0s) + var(--offset, 0s)) backwards;
+  }
+  .sketch-list li { --offset: 65ms; }
+  .sketch-list li:nth-child(5n+2) { --offset: 125ms; }
+  .sketch-list li:nth-child(5n+3), .sketch-list li:nth-child(5n+4), .sketch-list li:nth-child(5n) { --offset: 185ms; }
   .project-details[open] .project-print .print-layer,
   .project-details summary:focus-visible .project-print .print-layer { transform: var(--shift); }
   .project-entry.section-arrival:not(:focus-within) .project-poster {
@@ -929,6 +1085,8 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
     to { opacity: 1; transform: none; }
   }
   @media (hover: hover) and (pointer: fine) {
+    .sketch-card:hover .print-layer { transform: var(--shift); }
+    .sketch-card:hover .sketch-action span { transform: translate(.13em, -.13em); }
     .project-details summary:hover .project-print .print-layer { transform: var(--shift); }
     .project-details summary:hover .project-action { scale: 1.07; }
   }
@@ -954,7 +1112,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 }
 :root:lang(zh) .introduction { max-width: 41rem; }
 :root:lang(zh) .introduction p:last-child { text-wrap: balance; }
-:root:lang(zh) :is(h2,h3):lang(zh) { letter-spacing: -.035em; font-weight: 620; }
+:root:lang(zh) :is(h2, .entry h3):lang(zh) { letter-spacing: -.035em; font-weight: 620; }
 :root:lang(zh) h2 { font-size: clamp(2.35rem,4.75vw,4.05rem); }
 
 
@@ -996,11 +1154,17 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   }
   :is(a[href],button,summary):not(.project-details > summary):hover { scale: var(--hover-scale,1.035); }
   :is(.theme-toggle,.profile-links a,.art-controls button) { --hover-scale: 1.1; }
-  .wordmark, .wordmark::after, .theme-toggle svg, .entry-link span, .site-footer a span {
+  .wordmark, .theme-toggle svg, .entry-link span, .site-footer a span {
     transition: transform .48s var(--smooth), font-variation-settings .48s var(--smooth);
   }
   .home-link:hover .wordmark { font-variation-settings: "wdth" 119; }
-  .home-link:hover .wordmark::after { transform: translateY(-.54em) scale(1.25); }
+  .home-link .wordmark::after {
+    transition: translate .5s cubic-bezier(.3,.08,.15,1.09), rotate .5s var(--smooth);
+  }
+  .home-link:hover .wordmark::after {
+    translate: .085em -.65em;
+    rotate: -41deg;
+  }
   .theme-toggle:hover svg { transform: rotate(45deg); }
   .entry-link:hover span { transform: translate(.15em,-.15em); }
   .site-footer a:hover span { transform: translateY(-.22em); }
@@ -1250,7 +1414,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   .project-copy { min-height: 0; padding-top: calc(var(--poster-height) + 1.3rem); }
   .project-copy h3 { font-size: clamp(2.15rem,7.5vw,3rem); }
   .project-copy > p:not([class]), .work-copy { font-size: 1rem; }
-  .project-entry + .project-entry { margin-top: 3rem; }
+  .project-entry + :is(.project-entry,.sketches) { margin-top: 3rem; }
   .project-modules { grid-template-columns: 1fr; gap: 1.55rem; }
   .work-entry { grid-template-columns: 1fr; gap: 1.3rem; }
   .work-heading { gap: .55rem; }
