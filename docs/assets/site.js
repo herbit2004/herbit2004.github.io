@@ -61,8 +61,8 @@ let welcomeTravel = 1;
 let welcomeThreshold = 0;
 let welcomeProgress = -1;
 let welcomeReleaseAt = 0;
-let welcomeReleaseRange = 0;
 let welcomeDriftOffset = 0;
+let openingAnimations = [];
 
 const primaryName = welcomeName.querySelector('.hero-name');
 const alternateName = welcomeName.querySelector('.hero-name-alternate');
@@ -89,15 +89,14 @@ function measureWelcome() {
   const stacked = compact && viewportHeight > 440;
   const footerY = viewportHeight - Math.min(72, Math.max(36, viewportHeight * .09));
   const available = Math.max(90, footerY - 24);
-  welcomeThreshold = Math.round(Math.min(52, Math.max(28, viewportHeight * .06)));
-  welcomeTravel = Math.min(510, Math.max(225, viewportHeight * .62));
+  welcomeThreshold = Math.round(Math.min(40, Math.max(22, viewportHeight * .045)));
+  welcomeTravel = Math.round(Math.min(720, Math.max(275, viewportHeight * .76)));
   welcomeStage.style.setProperty('--welcome-header', headerHeight + 'px');
   welcomeStage.style.setProperty('--welcome-height', viewportHeight + 'px');
   welcomeStage.style.setProperty('--welcome-travel', welcomeTravel + 'px');
   welcomeStage.style.setProperty('--welcome-footer-top', footerY - 24 + 'px');
   welcomeReleaseAt = parseFloat(getComputedStyle(welcomeStage, '::after').blockSize) || welcomeTravel;
   welcomeStage.style.setProperty('--release-at', welcomeReleaseAt);
-  welcomeReleaseRange = Math.min(98, Math.max(0, welcomeReleaseAt - welcomeTravel) * .68);
 
   const titleWidth = width * (stacked ? .97 : .48) * (isChinese ? .64 : 1);
   const titleScale = Math.min(titleWidth / primaryName.offsetWidth,
@@ -154,29 +153,33 @@ function measureWelcome() {
   scheduleReadingPosition();
 }
 
-// The integral of a smoothstep speed ramp, followed by motion at full speed.
-function easedDistance(distance, ramp) {
-  const t = Math.max(0, Math.min(1, distance / ramp));
-  return ramp * t ** 3 * (1 - t / 2) + Math.max(0, distance - ramp);
+function smoothStep(start, end, value) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+// Integral of a smooth 0 → 1 speed ramp centred at distance zero.
+function easedTravel(distance, range) {
+  if (distance <= -range) return 0;
+  if (distance >= range) return distance;
+  const t = (distance + range) / (2 * range);
+  return range * t ** 3 * (2 - t);
 }
 
 function welcomeScrollOffset(top) {
-  if (motionPreference.matches || !welcomeReleaseRange) return 0;
-
-  const readingSpeed = .19;
-  const approach = Math.min(120, (welcomeTravel - welcomeThreshold) * .42);
-  const approachStart = welcomeTravel - approach;
-  const approachMidpoint = welcomeTravel - approach / 2;
-  // Offset the release ramp so it rejoins the natural sticky path at full speed.
-  const releaseCenter = welcomeReleaseAt +
-    (welcomeReleaseAt - approachMidpoint) * readingSpeed / (1 - readingSpeed);
-  if (top <= approachStart || top >= releaseCenter + welcomeReleaseRange) return 0;
-
-  const drift = readingSpeed * easedDistance(top - approachStart, approach);
-  const release = (1 - readingSpeed) * easedDistance(
-    top - (releaseCenter - welcomeReleaseRange), 2 * welcomeReleaseRange,
-  );
-  return Math.max(0, top - welcomeReleaseAt) - drift - release;
+  if (motionPreference.matches) return 0;
+  const distance = top - welcomeReleaseAt;
+  const hold = welcomeReleaseAt - welcomeTravel;
+  const approach = (welcomeTravel - welcomeThreshold) * .14;
+  const speed = .15;
+  const exit = hold * .68;
+  // Give the centred bio its own slow stretch, then match the position
+  // and velocity of native scrolling at the end of the second ramp.
+  const release = (hold + approach) * speed / (1 - speed);
+  if (distance >= release + exit) return 0;
+  const reading = speed * easedTravel(top - welcomeTravel + approach, approach);
+  const leaving = (1 - speed) * easedTravel(distance - release, exit);
+  return Math.max(0, distance) - reading - leaving;
 }
 
 function updateWelcome(top) {
@@ -187,17 +190,17 @@ function updateWelcome(top) {
   }
 
   const raw = Math.min(1, Math.max(0, top - welcomeThreshold) / (welcomeTravel - welcomeThreshold));
-  const next = motionPreference.matches ? Number(raw >= .5) : raw ** 3 * (10 - 15 * raw + 6 * raw ** 2);
+  const next = motionPreference.matches ? Number(raw >= .5) : smoothStep(0, 1, raw);
   if (next === welcomeProgress) return;
   // Move the portrait and its links together, clearing the reading column
   // before the introduction starts. The labels follow the school marks.
-  const ramp = (start, end) => {
-    const t = Math.max(0, Math.min(1, (next - start) / (end - start)));
-    return t * t * (3 - 2 * t);
-  };
-  if (next > .08) welcomeStage.classList.remove('is-arriving');
+  const ramp = (start, end) => smoothStep(start, end, next);
+  if (next > 0 && openingAnimations.length) {
+    for (const animation of openingAnimations) animation.updatePlaybackRate(4);
+    openingAnimations = [];
+  }
   welcomeProgress = next;
-  const profile = ramp(.055, .61);
+  const profile = ramp(.095, .645);
   const style = welcomeStage.style;
   style.setProperty('--welcome-progress', next);
   style.setProperty('--name-remain', (1 - next) ** 2);
@@ -453,24 +456,27 @@ if ('ResizeObserver' in window) {
   for (const { link } of links) indexObserver.observe(link);
 }
 
-// Give the short welcome line its own moment of focus. Leave the original
-// accessible name, and keep the rest of the page free of per-letter effects.
-const words = greeting.textContent.match(isChinese ? /.{1,2}/gu : /\S+\s*/g);
-greeting.replaceChildren(...words.map((word, i) => {
-  const span = document.createElement('span');
-  span.style.setProperty('--order', i);
-  span.textContent = word;
-  return span;
-}));
-
-// The opening is an arrival, not a hover effect. Re-reading the line or
-// scrolling back should never put already legible text out of focus.
-if (!motionPreference.matches && !location.hash && window.scrollY < 1) {
-  welcomeStage.classList.add('is-arriving');
-  welcomeStage.addEventListener('animationend', event => {
-    if (event.animationName === 'focus-name' && event.target === primaryName.lastElementChild) {
-      welcomeStage.classList.remove('is-arriving');
-    }
+// Use transform for the one-time entrance. Individual translate/scale
+// remain available to the scroll gesture, including during the first frame.
+function openCover() {
+  if (motionPreference.matches || location.hash || window.scrollY > 0) return;
+  welcomeStage.dataset.opening = '';
+  const enter = (item, delay, from, opacity = 0) => {
+    openingAnimations.push(item.animate([{ transform: from, opacity }, { transform: 'none' }], {
+      duration: 610, delay, easing: 'cubic-bezier(.2,.72,.17,1)', fill: 'backwards',
+    }));
+  };
+  enter(primaryName, 0, 'translateY(.18em) scale(.955)', .72);
+  enter(greeting, 0, 'translateY(.9em)', .48);
+  enter(portrait, 110, 'translate(18%, 36%) scale(.64)');
+  enter(alternateName, 160, 'translateY(.65em)');
+  enter(contacts, 205, 'translateY(15px)');
+  enter(headerBar, 215, 'translateY(-12px)', .32);
+  educationMarks.forEach((mark, i) => enter(mark, 265 + 55 * i, 'translateY(14px)'));
+  enter(hero.querySelector('.welcome-footer'), 345, 'translateY(14px)');
+  Promise.all(openingAnimations.map(animation => animation.finished)).then(() => {
+    openingAnimations = [];
+    delete welcomeStage.dataset.opening;
   });
 }
 
@@ -541,4 +547,5 @@ precisePointer.addEventListener('change', hideLens);
 
 measureWelcome();
 updateReadingPosition();
+openCover();
 document.fonts?.ready.then(measureWelcome);

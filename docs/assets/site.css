@@ -289,7 +289,7 @@ h1 {
 .profile-links svg { width: 1.32rem; height: 1.32rem; }
 .welcome-stage[data-welcome-ready] {
   --welcome-education-shift: calc(var(--welcome-copy-y,0px) * var(--name-remain,1));
-  --welcome-hold: clamp(88px, 16svh, 162px);
+  --welcome-hold: clamp(128px, 25svh, 246px);
 }
 .welcome-stage[data-welcome-ready]::after {
   display: block;
@@ -331,6 +331,7 @@ h1 {
   --arc: calc(1.6 * var(--contact-arc,0px));
 }
 .welcome-stage[data-welcome-ready] .welcome-greeting {
+  --greeting-visibility: clamp(0, 1 - 4 * var(--welcome-progress,0), 1);
   display: flex;
   position: absolute;
   align-items: center;
@@ -343,10 +344,9 @@ h1 {
   font-weight: 480;
   letter-spacing: -.022em;
   white-space: nowrap;
-  opacity: clamp(0, 1 - 4 * var(--welcome-progress,0), 1);
+  opacity: var(--greeting-visibility);
   translate: 0 calc(var(--greeting-exit,0px) * (var(--name-remain,1) - 1));
 }
-.welcome-greeting > span { display: inline-block; white-space: pre; }
 .welcome-stage[data-welcome-ready] .introduction {
   translate: 0 var(--welcome-education-shift);
 }
@@ -958,12 +958,19 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 :root:lang(zh) h2 { font-size: clamp(2.35rem,4.75vw,4.05rem); }
 
 
-/* One reading direction from the greeting to the name. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-ready] { scroll-behavior: smooth; }
   body { transition: background-color .68s var(--smooth), color .36s; }
   .header-bar { transition: --header-fold .38s var(--smooth); }
   .site-links a { transition: scale .34s var(--smooth); }
+  .welcome-stage[data-welcome-cover] .welcome-greeting {
+    animation: welcome-float 1.85s ease-in-out .68s infinite alternate;
+  }
+  @keyframes welcome-float {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-.28em * var(--greeting-visibility))); }
+  }
+  :root[data-paused] .welcome-greeting { animation-play-state: paused; }
   .welcome-next path { animation: welcome-arrow-flow 2.15s ease-in-out infinite backwards; }
   .welcome-next path:nth-child(2) { animation-delay: .16s; }
   .welcome-next path:nth-child(3) { animation-delay: .32s; }
@@ -971,28 +978,6 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
     0%,78%,100% { opacity: .28; transform: translateY(-1px); }
     28% { opacity: 1; transform: translateY(1px); }
     58% { opacity: .36; transform: translateY(2.5px); }
-  }
-  .welcome-stage.is-arriving .welcome-greeting > span {
-    animation: focus-word .69s cubic-bezier(.25,.56,.19,1) backwards;
-    animation-delay: calc(110ms + 103ms * var(--order));
-  }
-  .hero-name > span { display: inline-block; }
-  .welcome-stage.is-arriving .hero-name > span {
-    animation: focus-name .73s var(--smooth) .32s backwards;
-  }
-  .welcome-stage.is-arriving .hero-name > span + span { animation-delay: .47s; }
-  @keyframes focus-word {
-    from { opacity: .04; filter: blur(.46em); transform: translateX(.52em) scaleX(1.06); }
-    36% { opacity: .74; filter: blur(.16em); }
-    82%, to { opacity: 1; filter: blur(0); transform: none; }
-  }
-  @keyframes focus-name {
-    from { opacity: .12; transform: translateY(.095em); filter: blur(.145em); }
-    62% { opacity: 1; filter: blur(0); }
-    to { transform: none; }
-  }
-  .welcome-stage[data-welcome-ready] .welcome-greeting {
-    filter: blur(calc(15px * var(--welcome-progress,0)));
   }
   ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
   ::view-transition-new(root) { animation: theme-wave .66s var(--smooth) both; mix-blend-mode: normal; }
@@ -1004,11 +989,6 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   .publication-entry summary::after, .project-action::after { transition: transform .42s var(--smooth); }
   .art-controls button::before, .theme-toggle::before, .profile-links a::before {
     transition: scale .38s cubic-bezier(.2,.84,.14,1.18);
-  }
-  .section-arrival .section-mark { animation: unfold-mark .9s var(--smooth) var(--arrival-delay, 0ms) backwards; }
-  @keyframes unfold-mark {
-    from { opacity: .15; rotate: -100deg; scale: .22; }
-    72% { rotate: 10deg; scale: 1.06; }
   }
   :root[data-paused] .welcome-next path { animation: none; }
 }
@@ -1104,12 +1084,53 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
     opacity: calc(var(--phrase-progress) * var(--phrase-progress) * (3 - 2 * var(--phrase-progress)));
   }
 
-  h2.section-arrival > span {
+  h2.section-arrival {
     --arrival-y: 1.9rem;
     --arrival-scale: .96;
     --arrival-duration: .7s;
+  }
+  h2.section-arrival > span {
+    --arrival-blur: 4px;
     display: inline-block;
     transform-origin: left center;
+  }
+
+  /* The title and mark rise together. Only the inner SVG geometry unfolds. */
+  .section-arrival .section-mark > * {
+    animation-duration: .86s;
+    animation-delay: var(--arrival-delay, 0ms);
+    animation-timing-function: cubic-bezier(.32, .08, .2, 1);
+    animation-fill-mode: backwards;
+  }
+  .section-arrival .section-mark ellipse[transform] {
+    --side: 1;
+    transform-origin: center;
+    transform: rotate(calc(60deg * var(--side)));
+    animation-name: open-orbit;
+  }
+  .section-arrival .section-mark ellipse:last-child { --side: -1; }
+  @keyframes open-orbit {
+    from { transform: rotate(calc(8deg * var(--side))); }
+  }
+
+  .site-section--projects .section-arrival .section-mark path:first-child {
+    --offset: 9px;
+    animation-name: separate-layer;
+  }
+  .site-section--projects .section-arrival .section-mark path:last-child {
+    --offset: -9px;
+    animation-name: separate-layer;
+  }
+  @keyframes separate-layer {
+    from { translate: 0 var(--offset); }
+  }
+
+  .site-section--experience .section-arrival .section-mark path {
+    transform-origin: center;
+    animation-name: open-loop;
+  }
+  @keyframes open-loop {
+    from { scale: 1 .32; }
   }
 
   .section-arrival > :is(h3, .project-copy, .work-heading) {
@@ -1148,7 +1169,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   }
 
   :is(
-    h2.section-arrival > span,
+    h2.section-arrival > :is(span, .section-mark),
     .section-arrival:not(:focus-within) > :is(p, h3, .project-copy, .work-heading, .work-copy, .timeline-meta, .timeline-identity, .entry-link, .publication-figure),
     .section-arrival:not(:focus-within) > .entry-details:not(.project-details) > summary,
     .section-arrival:not(:focus-within) .project-action,
@@ -1263,7 +1284,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   .locale-alternate,.locale-divider { font-size: .7rem; }
   .theme-toggle { width: 2.25rem; height: 2.25rem; }
   .theme-toggle svg { width: 1.17rem; }
-  .welcome-stage[data-welcome-ready] { --welcome-hold: clamp(36px,9svh,76px); }
+  .welcome-stage[data-welcome-ready] { --welcome-hold: clamp(94px,20svh,178px); }
   .hero { padding-block: 1.75rem; column-gap: .6rem; }
   .hero-copy { display: contents; }
   .hero h1 {
@@ -1276,6 +1297,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   .hero-name-alternate { font-size: .51em; }
   .hero-name-alternate:lang(en) { font-size: .59em; }
   .hero-profile { grid-area: 1 / 2; width: 6.6rem; }
+  .welcome-stage[data-welcome-ready] .hero-portrait { --arc: 0px; }
   .hero-portrait { width: 4.75rem; margin: 0 auto; }
   .profile-links { gap: 0; margin-block-start: .4rem; }
   .profile-links a { width: 2.18rem; height: 2.18rem; }
