@@ -255,6 +255,7 @@ h1 {
   white-space: nowrap;
 }
 .hero-name { display: block; font-variation-settings: "opsz" 100; }
+.hero-name > span { display: inline-block; transform-origin: left bottom; }
 .hero-name-alternate { font: 550 .38em/1.1 var(--sans); color: var(--muted); letter-spacing: .01em; }
 :lang(zh-Hans) > .hero-name { letter-spacing: -.045em; font-weight: 650; }
 .hero-name-alternate:lang(en) { letter-spacing: -.024em; font-weight: 560; font-size: .5em; }
@@ -331,7 +332,6 @@ h1 {
   --arc: calc(1.6 * var(--contact-arc,0px));
 }
 .welcome-stage[data-welcome-ready] .welcome-greeting {
-  --greeting-visibility: clamp(0, 1 - 4 * var(--welcome-progress,0), 1);
   display: flex;
   position: absolute;
   align-items: center;
@@ -344,7 +344,7 @@ h1 {
   font-weight: 480;
   letter-spacing: -.022em;
   white-space: nowrap;
-  opacity: var(--greeting-visibility);
+  opacity: clamp(0, 1 - 4 * var(--welcome-progress,0), 1);
   translate: 0 calc(var(--greeting-exit,0px) * (var(--name-remain,1) - 1));
 }
 .welcome-stage[data-welcome-ready] .introduction {
@@ -963,14 +963,6 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   body { transition: background-color .68s var(--smooth), color .36s; }
   .header-bar { transition: --header-fold .38s var(--smooth); }
   .site-links a { transition: scale .34s var(--smooth); }
-  .welcome-stage[data-welcome-cover] .welcome-greeting {
-    animation: welcome-float 1.85s ease-in-out .68s infinite alternate;
-  }
-  @keyframes welcome-float {
-    from { transform: translateY(0); }
-    to { transform: translateY(calc(-.28em * var(--greeting-visibility))); }
-  }
-  :root[data-paused] .welcome-greeting { animation-play-state: paused; }
   .welcome-next path { animation: welcome-arrow-flow 2.15s ease-in-out infinite backwards; }
   .welcome-next path:nth-child(2) { animation-delay: .16s; }
   .welcome-next path:nth-child(3) { animation-delay: .32s; }

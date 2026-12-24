@@ -196,7 +196,10 @@ function updateWelcome(top) {
   // before the introduction starts. The labels follow the school marks.
   const ramp = (start, end) => smoothStep(start, end, next);
   if (next > 0 && openingAnimations.length) {
-    for (const animation of openingAnimations) animation.updatePlaybackRate(4);
+    for (const animation of openingAnimations) {
+      if (welcomeStage.dataset.opening === 'pending') animation.finish();
+      else animation.updatePlaybackRate(4);
+    }
     openingAnimations = [];
   }
   welcomeProgress = next;
@@ -456,25 +459,54 @@ if ('ResizeObserver' in window) {
   for (const { link } of links) indexObserver.observe(link);
 }
 
-// Use transform for the one-time entrance. Individual translate/scale
-// remain available to the scroll gesture, including during the first frame.
+// Give the cover its first visible frame before starting the choreography.
+// Keep the entrance transform separate from scroll-driven translate and scale.
 function openCover() {
-  if (motionPreference.matches || location.hash || window.scrollY > 0) return;
-  welcomeStage.dataset.opening = '';
-  const enter = (item, delay, from, opacity = 0) => {
-    openingAnimations.push(item.animate([{ transform: from, opacity }, { transform: 'none' }], {
-      duration: 610, delay, easing: 'cubic-bezier(.2,.72,.17,1)', fill: 'backwards',
-    }));
+  if (motionPreference.matches || (location.hash && location.hash !== '#top') ||
+      window.scrollY > welcomeThreshold) return;
+  welcomeStage.dataset.opening = 'pending';
+  const group = openingAnimations;
+  const enter = (item, delay, duration, from, opacity = 0) => {
+    const animation = item.animate([{ transform: from, opacity }, { transform: 'none' }], {
+      duration, delay, easing: 'cubic-bezier(.22,.76,.17,1)', fill: 'backwards',
+    });
+    animation.pause();
+    animation.currentTime = 0;
+    group.push(animation);
   };
-  enter(primaryName, 0, 'translateY(.18em) scale(.955)', .72);
-  enter(greeting, 0, 'translateY(.9em)', .48);
-  enter(portrait, 110, 'translate(18%, 36%) scale(.64)');
-  enter(alternateName, 160, 'translateY(.65em)');
-  enter(contacts, 205, 'translateY(15px)');
-  enter(headerBar, 215, 'translateY(-12px)', .32);
-  educationMarks.forEach((mark, i) => enter(mark, 265 + 55 * i, 'translateY(14px)'));
-  enter(hero.querySelector('.welcome-footer'), 345, 'translateY(14px)');
-  Promise.all(openingAnimations.map(animation => animation.finished)).then(() => {
+  enter(headerBar, 0, 500, 'translateY(-14px)', .3);
+  enter(greeting, 50, 430, 'none');
+  Array.from(primaryName.children).forEach((word, i) =>
+    enter(word, 145 + i * 100, 645, 'translateY(.55em) rotate(4deg) scale(.93)'));
+  enter(portrait, 365, 575, 'translateY(36%) scale(.48)');
+  enter(alternateName, 450, 500, 'translateY(.95em)');
+  Array.from(contacts.children).forEach((link, i) =>
+    enter(link, 515 + 45 * i, 415, 'translateY(18px) scale(.72)'));
+  educationMarks.forEach((mark, i) => enter(mark, 615 + 60 * i, 425, 'translateY(20px)'));
+  enter(hero.querySelector('.welcome-footer'), 700, 420, 'translateY(18px)');
+
+  function syncOpening() {
+    if (!welcomeStage.hasAttribute('data-opening')) return;
+    if (motionPreference.matches || welcomeProgress > 0) {
+      for (const animation of group) animation.finish();
+    } else if (document.hidden) {
+      for (const animation of group) if (animation.playState === 'running') animation.pause();
+    } else {
+      welcomeStage.dataset.opening = 'playing';
+      for (const animation of group) if (animation.playState === 'paused') animation.play();
+    }
+  }
+  const start = () => requestAnimationFrame(() => {
+    if (!welcomeStage.hasAttribute('data-opening')) return;
+    document.addEventListener('visibilitychange', syncOpening);
+    motionPreference.addEventListener('change', syncOpening);
+    requestAnimationFrame(syncOpening);
+  });
+  if (document.readyState === 'complete') start();
+  else document.addEventListener('DOMContentLoaded', start, { once: true });
+  Promise.all(group.map(animation => animation.finished)).then(() => {
+    document.removeEventListener('visibilitychange', syncOpening);
+    motionPreference.removeEventListener('change', syncOpening);
     openingAnimations = [];
     delete welcomeStage.dataset.opening;
   });

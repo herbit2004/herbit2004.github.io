@@ -44,9 +44,10 @@
   let chapter = 0, web, webTheme, webPosition;
   let offset = Math.max(0, scrollY - Number(welcome.style.getPropertyValue('--release-at')));
   let frame = 0, lastFrame = 0, elapsed = 0, selected = 0;
-  let opening = welcome.hasAttribute('data-opening') ? 0 : 1;
+  const startsOnCover = welcome.hasAttribute('data-opening');
+  let opening = startsOnCover ? 0 : 1;
   let artProgress = Number(welcome.style.getPropertyValue('--welcome-progress'));
-  const motion = { target: -1, goal: 0, time: timeAt(artProgress), speed: 0 };
+  let artVelocity = 0;
   let copyPresence = smooth((artProgress - .42) / .34);
   let paused = false, hoverX = 0, hoverY = 0;
   artwork.hidden = controls.hidden = false;
@@ -313,50 +314,30 @@
     }
   }
 
-  // Keep the loose circles between 18% and 60% of the animation's time.
-  // Both cubic shoulders meet the slow stretch at the same speed and zero
-  // acceleration. At rest, map back to the exact pose requested by scroll.
-  function poseAt(time) {
-    const start = Math.max(0, 1 - time / .18);
-    const end = Math.max(0, (time - .60) / .40);
-    return .12 * (1 - start ** 3) + .38 * time + .50 * end ** 3;
-  }
-
-  function timeAt(pose) {
-    if (pose === 0 || pose === 1) return pose;
-    let low = 0, high = 1;
-    for (let i = 0; i < 18; i++) {
-      const mid = (low + high) / 2;
-      if (poseAt(mid) < pose) low = mid;
-      else high = mid;
-    }
-    return (low + high) / 2;
-  }
-
+  // Follow the scroll target in the same coordinates used for drawing.
+  // A single soft speed limit gives the opening loops room to unfold.
   function followArtwork(target, delta, still) {
-    if (target !== motion.target) {
-      motion.target = target;
-      motion.goal = timeAt(target);
-    }
-    if (still || !root.hasAttribute('data-ready') ||
-        (Math.abs(motion.goal - motion.time) < .00002 && Math.abs(motion.speed) < .0003)) {
-      motion.time = motion.goal;
-      motion.speed = 0;
+    if (still || (!startsOnCover && !root.hasAttribute('data-ready')) ||
+        (Math.abs(target - artProgress) < .00002 && Math.abs(artVelocity) < .0003)) {
+      artVelocity = 0;
       return target;
     }
 
-    // A bounded velocity request and a damped response ease through zero
-    // on reversal. Substeps keep the response consistent across refresh rates.
+    let position = artProgress;
     const steps = Math.max(1, Math.ceil(delta * 120));
     const dt = delta / steps;
-    const response = 1 - Math.exp(-dt / .024);
+    const response = 1 - Math.exp(-dt / .022);
     for (let i = 0; i < steps; i++) {
-      const desired = Math.tanh((motion.goal - motion.time) / .105);
-      const previous = motion.speed;
-      motion.speed += (desired - previous) * response;
-      motion.time += dt * (previous + motion.speed) / 2;
+      const offset = (position - .31) / .24;
+      const limit = 1 / (.5 + 1.4 * Math.exp(-offset * offset));
+      // Small gestures track the finger. Keep the current velocity even
+      // when the gesture reverses so the circles turn around smoothly.
+      const desired = limit * Math.tanh((target - position) / (.1 * limit));
+      const previous = artVelocity;
+      artVelocity += (desired - previous) * response;
+      position += dt * (previous + artVelocity) / 2;
     }
-    return poseAt(motion.time);
+    return position;
   }
 
   function drawArtwork(progress, target, delta, still) {
@@ -387,6 +368,7 @@
       context.strokeStyle = root.dataset.theme === 'dark' ? '#111210' : '#faf9f4';
     }
     const expand = smooth((progress - .06) / .51);
+    const spread = smooth((opening - .045) / .67);
     const sx = width * .96 / Math.max(1, size);
     const sy = height / Math.max(1, size);
     const layers = onCover ? orderedSlices.sort((a, b) => a.z - b.z) : slices;
@@ -408,16 +390,19 @@
         alpha = mix(1, .18, smooth((progress - .12) / .4));
       }
       if (dest) alpha = mix(alpha, rest, smooth((progress - .58) / .23));
-      // Trace each band from a round seed into its full ribbon. Keep the
-      // very same slices, order and path when the visitor starts scrolling.
+      // Open four seeds into their respective ribbons. The same points
+      // continue along the scroll path if the visitor moves immediately.
       let rounding = round;
       if (opening < 1) {
         const index = p.i % 36;
-        const age = opening - .54 * index / 35 - .018 * p.band;
+        const age = opening - .16 - .48 * index / 35 - .015 * p.band;
         if (index && age <= 0) continue;
-        const grown = smooth(age / .4);
-        r *= .27 + .73 * grown;
-        if (index) alpha *= smooth(age / .075);
+        const angle = (p.band % 2 ? 1 : -1) * (p.band < 2 ? 1 : 3) * turn / 8 - .8 * (1 - spread);
+        x = mix(centerX + size * .047 * Math.cos(angle), x, spread);
+        y = mix(centerY + size * .047 * Math.sin(angle), y, spread);
+        const grown = smooth(age / .31);
+        r = mix(size * .026, r, grown);
+        if (index) alpha *= smooth(age / .08);
         rounding = mix(1, round, grown);
       }
       // On a fast flick the text can arrive first. Keep the moving colours
@@ -489,17 +474,17 @@
     frame = 0;
     const target = Number(welcome.style.getPropertyValue('--welcome-progress') || 0);
     const still = paused || reduced.matches;
-    if (!still && !target && !artProgress && opening === 1 && lastFrame && now - lastFrame < 14) {
-      schedule();
-      return;
-    }
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .065) : 1 / 60;
     lastFrame = now;
-    if (!still) elapsed += delta;
+    const running = !still && welcome.dataset.opening !== 'pending';
+    if (running) elapsed += delta;
     artProgress = followArtwork(target, delta, still);
     if (opening < 1) {
-      const intro = Math.min(1, elapsed / 1.06);
-      opening = still ? 1 : Math.max(opening, mix(intro, 1, smooth(artProgress / .18)));
+      // If scrolling starts during the entrance, advance the clock without
+      // jumping to a new pose or freezing when the gesture reverses.
+      const rate = 1 + 3 * smooth(artProgress / .18);
+      if (still) opening = 1;
+      else if (running) opening = Math.min(1, opening + delta * rate / 1.12);
     }
     const follow = still ? 1 : 1 - Math.exp(-delta * 6);
     const x = (pointer.x - centerX) / (size * .5 || 1);
