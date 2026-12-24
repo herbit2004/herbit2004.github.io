@@ -3,315 +3,486 @@
   const context = canvas.getContext('2d');
   if (!context) return;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
-  const welcomeStage = document.querySelector('.welcome-stage');
+  const welcome = document.querySelector('.welcome-stage');
+  const artwork = welcome.querySelector('.art-stage');
+  const controls = welcome.querySelector('.art-controls');
+  const choices = Array.from(controls.querySelectorAll('[data-shape]'));
+  const pause = controls.querySelector('.motion-toggle');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = { x: -1000, y: -1000 };
-  const edge = 24;
   const turn = Math.PI * 2;
-  const ribbonWidth = .29;
-  let palette;
-  let width = 0;
-  let height = 0;
-  let particles = [];
-  let linkParticles = [];
-  let frame = 0;
-  let lastFrame = 0;
-  let elapsed = 0;
-  let dispersed = scrollProgress(particleScroll());
+  const weights = [1, 0, 0];
+  const palettes = {
+    dark: ['#86a4ff', '#ff806b', '#ffcd56', '#65d8ac'],
+    light: ['#4262ec', '#ff624d', '#ffb618', '#00a774'],
+  };
+  const chapterBand = { research: 0, projects: 3, experience: 1 };
+  const sections = ['home', ...Array.from(document.querySelectorAll('.site-section'), section => section.id)];
+  const bands = sections.map(section => chapterBand[section]);
+  const style = { home: 1, research: 0, projects: 0, experience: 0 };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = value => {
+    const t = Math.min(1, Math.max(0, value));
+    return t * t * (3 - 2 * t);
+  };
 
-  function particleScroll() {
-    return Math.max(0, window.scrollY - Number(welcomeStage.dataset.welcomeThreshold || 0));
-  }
-
-  function scrollProgress(offset) {
-    const progress = Math.min(1, offset / 490);
-    return progress * progress * (3 - 2 * progress);
-  }
-
-  function refreshPalette() {
-    const style = getComputedStyle(canvas);
-    palette = [style.color, style.borderTopColor, style.outlineColor];
-  }
-
-  function ribbonAnchors() {
-    const count = width < 620 ? 315 : 760;
-
-    // Two turns cover both sides of the half-twisted cross-section.
-    return Array.from({ length: count }, () => ({
-      angle: Math.random() * 2 * turn,
-      cross: Math.random() * ribbonWidth,
-      speed: .075 + Math.random() * .23,
-    }));
-  }
-
-  function projectRibbon(angle, cross, view) {
-    const sin = Math.sin(angle);
-    const cos = Math.cos(angle);
-    const height = 1.2;
-    const separation = .57;
-    const cosSquared = cos * cos;
-    const curve = 1 + cosSquared;
-    const centerX = sin / curve;
-    const centerY = height * sin * cos / curve;
-
-    // The two passes through the center share a screen position but sit at
-    // different depths. Rotating the cross-section by half a turn joins the strip.
-    const dx = cos * (3 - cosSquared) / (curve * curve);
-    const dy = height * (3 * cosSquared - 1) / (curve * curve);
-    const dz = -separation * sin;
-    const planarLength = Math.hypot(dx, dy);
-    const tangentLength = Math.hypot(planarLength, dz);
-    const normalX = -dy / planarLength;
-    const normalY = dx / planarLength;
-    const halfTwist = angle / 2 + view.twist;
-    const across = cross * Math.cos(halfTwist);
-    const binormal = cross * Math.sin(halfTwist);
-    const tangentZ = dz / tangentLength;
-    const x = centerX + across * normalX - binormal * tangentZ * normalY;
-    const y = centerY + across * normalY + binormal * tangentZ * normalX;
-    const depth = separation * cos + binormal * planarLength / tangentLength;
-    const perspective = view.size / (1 - depth * .14);
-    const underpass = cos < 0 ? Math.max(0, 1 - Math.abs(centerX) / .22) : 0;
-
+  // Interleave the four colours. Spare slices continue into the gaps
+  // between the final nodes as they contract.
+  const slices = Array.from({ length: 144 }, (_, i) => {
+    const rank = i * 53 % 144;
     return {
-      x: view.x + perspective * (x * view.cosRoll - y * view.sinRoll),
-      y: view.y + perspective * .78 * (x * view.sinRoll + y * view.cosRoll),
-      depth,
-      underpass,
+      i, rank, band: Math.floor(i / 36),
+      u: (.5 + .754877666 * rank + .026 * Math.sin(39 * rank)) % 1,
+      v: (.5 + .569840291 * rank + .028 * Math.cos(17 * rank)) % 1,
     };
+  });
+  let width, height, centerX, centerY, size, radius;
+  let field = [], edges = [], boxes = [];
+  let reach, headerHeight;
+  let chapter = 0, web, webTheme, webPosition;
+  let offset = Math.max(0, scrollY - Number(welcome.style.getPropertyValue('--release-at')));
+  let frame = 0, lastFrame = 0, elapsed = 0, selected = 0;
+  let paused = false, hoverX = 0, hoverY = 0;
+  artwork.hidden = controls.hidden = false;
+
+  // A shared parameter keeps the surfaces continuous even when a new choice
+  // interrupts a morph. Depth orders overlapping slices, never their shading.
+  function shapePath() {
+    const [a, b, c] = weights;
+    const rotation = -.26 + .115 * Math.sin(elapsed * .34) + hoverX * .32 +
+      b * .44 * Math.sin(elapsed * .19);
+    const tilt = .18 * Math.sin(elapsed * .5) + hoverY * .55;
+    const cr = Math.cos(rotation), sr = Math.sin(rotation);
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    const unit = size / 7.65;
+    const phase = elapsed * .036;
+    for (const p of slices) {
+      const t = (p.i / slices.length - phase) * turn;
+      const s = Math.sin(t), k = Math.cos(t);
+      const radius = 2.36 + .59 * Math.cos(5 * t);
+      const x = a * (s + 2 * Math.sin(2 * t)) + b * radius * s + c * 3.12 * s;
+      const y = a * (k - 2 * Math.cos(2 * t) + .4) - b * radius * k + c * 1.66 * Math.sin(2 * t);
+      const z = -a * Math.sin(3 * t) + b * Math.sin(5 * t) * .36 + c * k;
+      const v = y * ct + z * st;
+      p.x = centerX + unit * (x * cr - v * sr);
+      p.y = centerY + unit * (v * cr + x * sr);
+      p.z = z * ct - y * st;
+      p.radius = unit * (.68 + .1 * Math.cos(3 * t + elapsed * .56) + .082 * z - .07 * b);
+      p.ratio = .53 + .245 * Math.cos(t * 3 - elapsed * .29) + .05 * hoverX;
+    }
+    for (const p of slices) {
+      const next = slices[(p.i + 1) % slices.length];
+      const prev = slices[(p.i + slices.length - 1) % slices.length];
+      p.angle = Math.atan2(next.y - prev.y, next.x - prev.x) + Math.PI / 2;
+    }
   }
 
-  function createParticle(anchor) {
-    return {
-      anchor,
-      x: 0,
-      y: 0,
-      track: Math.random() * height,
-      offset: Math.random(),
-      phase: Math.random() * Math.PI * 2,
-      deflectionX: 0,
-      deflectionY: 0,
-      speed: 4.5 + Math.random() * 11.5,
-      radius: .65 + Math.random() * .76,
-      alpha: .13 + Math.random() * .19,
-      color: Math.floor(Math.random() * palette.length),
+  // Use the same discs at both ends of the scroll. Choose a few widely
+  // spaced destinations once per viewport, never on content reflow.
+  function makeField() {
+    const count = Math.max(13, Math.min(48, Math.round(width * height / 38700)));
+    const spacing = Math.sqrt(width * height / count);
+    reach = Math.min(340, Math.max(200, spacing * 1.55));
+    radius = width <= 680 ? 2.2 : 2.65;
+    let seed = 314159;
+    const random = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
     };
+    field = [];
+    for (const p of slices) {
+      p.destination = null;
+      if (p.rank >= count) continue;
+      let u, v;
+      for (let attempt = 0; attempt < 28; attempt++) {
+        u = random() * .966 + .017;
+        v = random() * .95 + .025;
+        if (field.every(q => Math.hypot((u-q.u)*width, (v-q.v)*height) > spacing * .51)) break;
+      }
+      const mark = {
+        u, v, band: p.band, phase: random() * turn, hub: false, rank: p.rank,
+        hover: 0, energy: 0, space: 1, edges: [], ring: 0,
+        pushX: 0, pushY: 0, thread: 0,
+      };
+      field.push(mark);
+      p.destination = mark;
+    }
+
+    // Keep neighbours stable as the network breathes. A few connected
+    // branches are printed by default, the rest respond to the pointer.
+    const candidates = [];
+    for (const [i, a] of field.entries()) {
+      for (const b of field.slice(i + 1)) {
+        const d = Math.hypot((a.u-b.u)*width, (a.v-b.v)*height);
+        if (d < spacing * 1.42) candidates.push({ a, b, d, printed: false });
+      }
+    }
+    edges = [];
+    for (const edge of candidates.sort((a,b) => a.d - b.d)) {
+      const { a, b } = edge;
+      if (a.edges.length >= 3 || b.edges.length >= 3) continue;
+      a.edges.push(b);
+      b.edges.push(a);
+      edges.push(edge);
+    }
+    const visited = new Set();
+    const groups = count < 20 ? 1 : count < 38 ? 2 : 3;
+    for (let i = 0; i < groups; i++) {
+      const x = [.68, .19, .84][i], y = [.3, .67, .86][i];
+      const distance = p => Math.hypot((p.u - x) * width, (p.v - y) * height);
+      const start = field.filter(p => !visited.has(p) && p.edges.length > 1)
+        .sort((a,b) => distance(a) - distance(b))[0];
+      if (!start) break;
+      const group = new Set([start]);
+      for (const p of group) {
+        for (const neighbor of p.edges) {
+          if (!visited.has(neighbor) && group.size < 6) group.add(neighbor);
+        }
+      }
+      if (group.size < 4) continue;
+      // A single hollow junction distinguishes each web without adding dots.
+      let hub = start, most = 0;
+      for (const p of group) {
+        visited.add(p);
+        const degree = p.edges.filter(q => group.has(q)).length;
+        if (degree > most) { hub = p; most = degree; }
+      }
+      hub.hub = true;
+      for (const edge of edges) {
+        if (group.has(edge.a) && group.has(edge.b)) edge.printed = true;
+      }
+    }
+  }
+
+  // Keep the printed contrast low near type. Only the softly varying ink
+  // changes here, so opening an abstract cannot move a single node.
+  function measureCopy() {
+    const main = welcome.parentElement;
+    const hero = welcome.querySelector('.hero');
+    headerHeight = parseFloat(welcome.style.getPropertyValue('--welcome-header'));
+    const release = Number(welcome.style.getPropertyValue('--release-at'));
+    boxes = [];
+    for (const element of main.querySelectorAll(
+      'h1,h2,.hero-profile,.introduction,.education-timeline,.publication-entry,' +
+      '.project-copy > *,.work-heading > *,.work-copy > *,details[open] .project-modules,summary,.entry-identities'
+    )) {
+      if (!element.offsetWidth || !element.offsetHeight) continue;
+      const parent = hero.contains(element) ? hero : main;
+      let x = main.offsetLeft, y = headerHeight - (parent === hero ? 0 : release);
+      for (let el = element; el && el !== parent; el = el.offsetParent) {
+        x += el.offsetLeft;
+        y += el.offsetTop;
+      }
+      const box = { left: x, top: y, right: x + element.offsetWidth, bottom: y + element.offsetHeight };
+      boxes.push(box);
+    }
+  }
+
+  // Match the heading colour without moving the network. The cover
+  // uses all four inks. Reuse the palette between scroll or theme changes.
+  function webInks(ink) {
+    if (webPosition === chapter && webTheme === ink) return web;
+    webPosition = chapter;
+    webTheme = ink;
+    const left = Math.floor(chapter);
+    const t = chapter - left;
+    const from = ink[bands[left]], to = ink[bands[left + 1]];
+    web = ink.map(color => t
+      ? `color-mix(in srgb, ${from || color}, ${to} ${t * 100}%)`
+      : from || color);
+    return web;
+  }
+
+  function spaceAt(x, y) {
+    let gap = 24;
+    for (const b of boxes) {
+      if (y < b.top - gap || y > b.bottom + gap || x < b.left - gap || x > b.right + gap) continue;
+      gap = Math.min(gap, Math.max(b.left - x, x - b.right, b.top - y, y - b.bottom, 0));
+    }
+    return smooth(gap / 24);
+  }
+
+  function moveField(delta, still) {
+    const drift = elapsed * .19;
+    const quiet = still || pointer.y <= headerHeight;
+    const ease = still ? 1 : 1 - Math.exp(-delta * (quiet ? 24 : 10));
+    const response = quiet ? 0 : smooth((pointer.y - headerHeight) / 28);
+    let first, second;
+    for (const p of field) {
+      const phase = drift + p.phase;
+      const motion = 1 - .58 * style.projects;
+      const x = p.u * width + Math.sin(phase) * Math.min(width * .045, 30) * motion;
+      const y = p.v * height + Math.cos(phase * .76 + p.u * turn) * 25 * motion;
+      p.ring = p.hub ? 1 : style.projects * Number(p.rank % 3 !== 1) +
+        style.experience * Number(p.rank % 3 === 0);
+
+      // Response is measured from the unperturbed position. Otherwise a
+      // pushed node would repeatedly leave and re-enter its own hover area.
+      const dx = x - pointer.x, dy = y - pointer.y;
+      const distance = Math.hypot(dx, dy);
+      const direct = response * smooth(1 - distance / reach);
+      const force = direct * 50 / (distance + 20);
+      const follow = quiet ? ease : 1 - Math.exp(-delta * (direct > p.hover ? 16 : 6));
+      p.pushX = mix(p.pushX, dx * force, follow);
+      p.pushY = mix(p.pushY, dy * force, follow);
+      p.x = x + p.pushX;
+      p.y = y + p.pushY;
+      p.hover = mix(p.hover, direct, ease);
+      p.space = spaceAt(p.x, p.y + offset);
+      p.target = direct;
+      p.score = direct * p.space;
+      if (p.score <= .015) continue;
+      if (!first || p.score > first.score) {
+        second = first;
+        first = p;
+      } else if (!second || p.score > second.score) second = p;
+    }
+
+    for (const edge of edges) {
+      const { a, b } = edge;
+      // Only a few local links wake up, irrespective of the current chapter.
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      edge.local = smooth(1.9 - distance / (reach * .71));
+      const follow = quiet ? 0 : .6 * edge.local;
+      a.target = Math.max(a.target, b.hover * follow);
+      b.target = Math.max(b.target, a.hover * follow);
+    }
+    for (const p of field) {
+      const speed = p.target > p.energy ? 12 : 4;
+      p.energy = mix(p.energy, p.target, quiet ? ease : 1 - Math.exp(-delta * speed));
+      const selected = (p === first || p === second) ? Math.sqrt(p.score) : 0;
+      p.thread = quiet ? 0 : mix(p.thread, selected, ease);
+    }
+  }
+
+  // The same stroke can be a branch, a rounded elbow, or a flowing route.
+  // Collapse the two elbows into the endpoints for an ordinary cubic curve.
+  function traceEdge(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const elbow = dx * .5 * style.projects;
+    const r = Math.min(11, Math.abs(dx) * .23, Math.abs(dy) * .45) * style.projects;
+    const rx = Math.sign(dx) * r, ry = Math.sign(dy) * r;
+    const x1 = a.x + elbow, x2 = b.x - elbow;
+    const y1 = a.y + ry, y2 = b.y - ry;
+    const bend = .085 * style.research;
+    const tx = (x2 - x1) * (1/3 + .16 * style.experience);
+    const ty = (y2 - y1) / 3 * (1 - style.experience);
+    context.beginPath();
+    context.moveTo(a.x, a.y);
+    if (style.projects) {
+      context.lineTo(x1 - rx, a.y);
+      context.quadraticCurveTo(x1, a.y, x1, y1);
+    }
+    context.bezierCurveTo(x1 + tx - dy * bend, y1 + ty + dx * bend,
+      x2 - tx - dy * bend, y2 - ty + dx * bend, x2, y2);
+    if (style.projects) {
+      context.quadraticCurveTo(x2, b.y, x2 + rx, b.y);
+      context.lineTo(b.x, b.y);
+    }
+    context.stroke();
+  }
+
+  function drawConnections(reveal, web) {
+    context.lineWidth = 1.1 + style.projects * .18 + style.experience * .28;
+    for (const { a, b, printed, local } of edges) {
+      const energy = Math.max(a.hover, b.hover) * local;
+      if (!printed && energy < .015) continue;
+      const space = Math.min(a.space, b.space, spaceAt((a.x + b.x) / 2, (a.y + b.y) / 2 + offset));
+      if (!space) continue;
+      context.globalAlpha = reveal * space * ((printed ? .055 : 0) + energy * .48);
+      context.strokeStyle = web[a.band];
+      traceEdge(a, b);
+    }
+    const room = spaceAt(pointer.x, pointer.y + offset);
+    if (!room || pointer.y <= headerHeight) return;
+    for (const p of field) {
+      if (p.thread < .01) continue;
+      const length = Math.hypot(pointer.x - p.x, pointer.y - p.y);
+      const middle = spaceAt((pointer.x + p.x) / 2, (pointer.y + p.y) / 2 + offset);
+      context.globalAlpha = reveal * p.thread * Math.min(room, middle, p.space) * .62 *
+        smooth(1.5 - length / reach);
+      context.strokeStyle = web[p.band];
+      traceEdge(pointer, p);
+    }
+  }
+
+  function drawArtwork(progress, delta, still) {
+    const ink = palettes[root.dataset.theme];
+    const onCover = progress < .84;
+    if (onCover) shapePath();
+    if (progress > 0) moveField(delta, still);
+    const round = smooth((progress - .065) / .215);
+    const network = smooth((progress - .8) / .18);
+    const web = network ? webInks(ink) : ink;
+    if (network) {
+      drawConnections(network, web);
+      // A routed elbow can cross text even when both ends are clear.
+      for (const b of boxes) {
+        if (b.bottom < offset || b.top > offset + height) continue;
+        context.clearRect(b.left - 3, b.top - offset - 3, b.right - b.left + 6, b.bottom - b.top + 6);
+      }
+    }
+    const outline = 1 - smooth((progress - .08) / .26);
+    if (outline) {
+      context.lineWidth = Math.max(.9, size / 345) * outline;
+      context.strokeStyle = root.dataset.theme === 'dark' ? '#111210' : '#faf9f4';
+    }
+    const expand = smooth((progress - .06) / .51);
+    const sx = width * .96 / Math.max(1, size);
+    const sy = height / Math.max(1, size);
+    const layers = outline ? slices.slice().sort((a, b) => a.z - b.z) : slices;
+    for (const p of layers) {
+      const dest = p.destination;
+      if (!onCover && !dest) continue;
+      let x = dest?.x ?? p.u * width;
+      let y = dest?.y ?? p.v * height;
+      let r = radius;
+      const rest = dest ? dest.space * (.065 + .84 * dest.energy) : 0;
+      let alpha = .18;
+      if (onCover) {
+        const delay = .04 * (1 + Math.sin(3 * turn * p.i / slices.length));
+        const separate = smooth((progress - delay * .72) / .36);
+        const release = smooth((progress - .16 - delay) / .59);
+        x = mix(p.x + expand * (width / 2 - centerX + (p.x - centerX) * (sx - 1)), x, release);
+        y = mix(p.y + expand * (height / 2 - centerY + (p.y - centerY) * (sy - 1)), y, release);
+        r = mix(p.radius, r, separate) * (dest ? 1 : 1 - release);
+        alpha = mix(1, .18, smooth((progress - .12) / .4));
+      }
+      if (dest) alpha = mix(alpha, rest, smooth((progress - .58) / .23));
+      if (r < .22) continue;
+      const junction = dest ? dest.ring * network : 0;
+      if (network && dest) {
+        r *= 1 + (.68 + .8 * style.research + .36 * style.experience) * junction +
+          .4 * dest.energy;
+        if (alpha < .008) continue;
+        // Knock the wire out of the centre of each port or milestone.
+        context.globalAlpha = network;
+        context.globalCompositeOperation = 'destination-out';
+        context.beginPath();
+        context.arc(x, y, r, 0, turn);
+        context.fill();
+        context.globalCompositeOperation = 'source-over';
+      }
+      context.globalAlpha = Math.min(1, alpha);
+      context.beginPath();
+      if (round < 1) {
+        context.ellipse(x, y, r, r * mix(p.ratio, 1, round), p.angle, 0, turn);
+      } else {
+        const port = junction ? style.projects : 0;
+        if (port) context.roundRect(x - r, y - r, 2 * r, 2 * r, r * (1 - .73 * port));
+        else context.arc(x, y, r, 0, turn);
+        if (junction) {
+          const inner = junction * (r - 1.45);
+          context.moveTo(x + inner, y);
+          context.arc(x, y, inner, 0, turn, true);
+        }
+      }
+      context.fillStyle = web[p.band];
+      context.fill('evenodd');
+      if (junction && style.research) {
+        context.beginPath();
+        context.arc(x, y, r * .35 * style.research, 0, turn);
+        context.fill();
+      }
+      if (outline) context.stroke();
+    }
+    context.globalAlpha = 1;
+  }
+
+  function measureArt() {
+    const rect = artwork.getBoundingClientRect();
+    centerX = rect.left + rect.width / 2;
+    centerY = parseFloat(welcome.style.getPropertyValue('--welcome-header')) + artwork.offsetTop + rect.height / 2;
+    size = rect.width;
+    measureCopy();
+    schedule();
   }
 
   function resize() {
-    if (reducedMotion.matches) return;
-
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const scale = Math.min(devicePixelRatio || 1, 1.5);
+    const scale = Math.min(devicePixelRatio || 1, 2);
     width = bounds.width;
     height = bounds.height;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    refreshPalette();
-
-    const count = Math.min(205, Math.max(58, Math.round(width * height / 7000)));
-    particles = ribbonAnchors().map(createParticle).concat(
-      Array.from({ length: count }, () => createParticle()),
-    );
-    const linkStride = width < 620 ? 12 : 13;
-    linkParticles = particles.filter((_, index) => index % linkStride === 0);
-    schedule();
+    makeField();
+    measureArt();
   }
 
   function draw(now) {
     frame = 0;
-    if (lastFrame && now - lastFrame < 29) {
+    const progress = Number(welcome.style.getPropertyValue('--welcome-progress') || 0);
+    const still = paused || reduced.matches;
+    if (!still && progress === 0 && lastFrame && now - lastFrame < 14) {
       schedule();
       return;
     }
-
-    const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .07) : 0;
+    const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .065) : 1 / 60;
     lastFrame = now;
-    const offset = particleScroll();
-    dispersed += (scrollProgress(offset) - dispersed) * (1 - Math.exp(-9 * delta));
-    elapsed += delta * (.6 + .4 * dispersed);
-    const roll = -.075 + Math.sin(elapsed * .1) * .06;
-    const compact = width < 620;
-    const topScale = 1 + (compact ? .14 : .26) * (1 - dispersed) ** 2;
-    const welcomeCover = 1 - Number(welcomeStage.style.getPropertyValue('--welcome-progress') || 1);
-    const view = {
-      x: width * (.5 - .015 * welcomeCover),
-      y: Math.min(height * .37, compact ? 246 : 290) * (1 - welcomeCover)
-        + height * .715 * welcomeCover
-        - (offset * welcomeCover + Math.max(0, window.scrollY) * (1 - welcomeCover)) * .37,
-      size: Math.min(Math.min(width * .34, height * .27, 245) * topScale, width * .385),
-      twist: .25 + Math.sin(elapsed * .12) * .19,
-      sinRoll: Math.sin(roll),
-      cosRoll: Math.cos(roll),
-      repelEase: 1 - Math.exp(-delta * 15),
-      settleEase: 1 - Math.exp(-delta * 6),
-    };
+    if (!still) elapsed += delta;
+    const follow = still ? 1 : 1 - Math.exp(-delta * 6);
+    const x = (pointer.x - centerX) / (size * .5 || 1);
+    const y = (pointer.y - centerY) / (size * .5 || 1);
+    const proximity = still ? 0 : 1 - smooth(Math.hypot(x, y) - .65);
+    hoverX += (x * proximity - hoverX) * follow;
+    hoverY += (y * proximity - hoverY) * follow;
+    for (let i = 0; i < weights.length; i++) {
+      weights[i] += (Number(i === selected) - weights[i]) * follow;
+    }
     context.clearRect(0, 0, width, height);
-    for (const particle of particles) drawParticle(particle, view);
-    drawLinks();
-    schedule();
-  }
-
-  function drawParticle(particle, view) {
-    const trackWidth = width + edge * 2;
-    const drift = (particle.offset * trackWidth + elapsed * particle.speed) % trackWidth;
-    const phase = elapsed * .35 + particle.phase;
-    const flowX = drift - edge;
-    const flowY = particle.track + Math.sin(phase) * 20;
-    const { anchor } = particle;
-    let x = flowX;
-    let y = flowY;
-    let radius = particle.radius;
-    let opacity = particle.alpha;
-    if (anchor && dispersed < .995) {
-      const angle = anchor.angle + elapsed * anchor.speed + Math.sin(phase) * .14;
-      const room = Math.min(anchor.cross, ribbonWidth - anchor.cross);
-      const across = anchor.cross + Math.cos(phase * .7) * room * .14;
-      const ribbon = projectRibbon(angle, across, view);
-      x = ribbon.x + (flowX - ribbon.x) * dispersed;
-      y = ribbon.y + (flowY - ribbon.y) * dispersed;
-      radius *= 1 + Math.max(0, ribbon.depth) * .35 * (1 - dispersed);
-      opacity += (.36 + ribbon.depth * .25) * (1 - dispersed);
-      opacity *= 1 - .91 * Math.sqrt(ribbon.underpass) * (1 - dispersed);
-    }
-
-    const dx = x - pointer.x;
-    const dy = y - pointer.y;
-    const distance = Math.hypot(dx, dy);
-    const radiusOfInfluence = 142;
-    const falloff = Math.max(0, 1 - distance / radiusOfInfluence);
-    const push = 66 * falloff ** 1.45;
-    const ease = falloff > 0 ? view.repelEase : view.settleEase;
-    const directionX = distance > 0 ? dx / distance : Math.cos(particle.phase);
-    const directionY = distance > 0 ? dy / distance : Math.sin(particle.phase);
-    particle.deflectionX += (directionX * push - particle.deflectionX) * ease;
-    particle.deflectionY += (directionY * push - particle.deflectionY) * ease;
-    x += particle.deflectionX;
-    y += particle.deflectionY;
-    particle.x = x;
-    particle.y = y;
-
-    context.fillStyle = palette[particle.color];
-    context.globalAlpha = opacity;
-    context.beginPath();
-    context.arc(x, y, radius, 0, turn);
-    context.fill();
-  }
-
-  function drawLinks() {
-    const compact = width < 620;
-    const linkDistance = compact ? 42 + 44 * dispersed : 46 + 66 * dispersed;
-    const minDistanceSquared = (linkDistance * .18) ** 2;
-    const maxDistanceSquared = linkDistance ** 2;
-    const preferredDistanceSquared = (linkDistance * .64) ** 2;
-    const maxLinks = 3;
-    const points = linkParticles.filter(({ x, y }) =>
-      x >= -edge && x <= width + edge && y >= -edge && y <= height + edge);
-    const links = points.map(() => []);
-
-    for (let index = 0; index < points.length; index++) {
-      const slots = maxLinks - links[index].length;
-      if (!slots) continue;
-
-      const point = points[index];
-      const nearby = [];
-      for (let neighbor = index + 1; neighbor < points.length; neighbor++) {
-        if (links[neighbor].length >= maxLinks) continue;
-        const next = points[neighbor];
-        const distanceSquared = (point.x - next.x) ** 2 + (point.y - next.y) ** 2;
-        if (distanceSquared > minDistanceSquared && distanceSquared < maxDistanceSquared) {
-          const score = Math.abs(distanceSquared - preferredDistanceSquared);
-          nearby.push({ neighbor, distanceSquared, score });
-        }
-      }
-
-      nearby.sort((first, second) => first.score - second.score);
-      for (const { neighbor, distanceSquared } of nearby.slice(0, slots)) {
-        const distance = Math.sqrt(distanceSquared);
-        links[index].push({ neighbor, distance });
-        links[neighbor].push({ neighbor: index, distance });
-      }
-    }
-
-    context.strokeStyle = palette[1];
-    context.lineWidth = .78;
-    const visited = new Set();
-    for (let index = 0; index < points.length; index++) {
-      if (visited.has(index) || !links[index].length) continue;
-
-      const group = [index];
-      visited.add(index);
-      for (const member of group) {
-        for (const { neighbor } of links[member]) {
-          if (visited.has(neighbor)) continue;
-          group.push(neighbor);
-          visited.add(neighbor);
-        }
-      }
-      if (group.length < 4) continue;
-
-      const xs = group.map((member) => points[member].x);
-      const ys = group.map((member) => points[member].y);
-      const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-      const spread = Math.min(1, Math.max(0, (span / linkDistance - .85) / .65));
-      const presence = spread * Math.min(1, (group.length - 3) / 3);
-      if (!presence) continue;
-
-      for (const member of group) {
-        for (const { neighbor, distance } of links[member]) {
-          if (neighbor > member) {
-            drawLink(points[member], points[neighbor], distance / linkDistance, presence);
-          }
-        }
-      }
-    }
-  }
-
-  function drawLink(point, next, relativeDistance, presence) {
-    const midpointX = (point.x + next.x) / 2;
-    const midpointY = (point.y + next.y) / 2;
-    const pointerDistance = Math.hypot(midpointX - pointer.x, midpointY - pointer.y);
-    const proximity = Math.max(0, 1 - pointerDistance / 150);
-    const baseOpacity = .11 + .20 * dispersed;
-    const falloff = (1 - relativeDistance) ** .72;
-    context.globalAlpha = (baseOpacity + .15 * proximity) * falloff * presence;
-    context.beginPath();
-    context.moveTo(point.x, point.y);
-    context.lineTo(next.x, next.y);
-    context.stroke();
+    drawArtwork(progress, delta, still);
+    if (!still) schedule();
   }
 
   function schedule() {
-    if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(draw);
+    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
-
   function stop() {
     cancelAnimationFrame(frame);
-    frame = 0;
-    lastFrame = 0;
+    frame = lastFrame = 0;
   }
-
+  function selectShape(index) {
+    selected = index;
+    choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    schedule();
+  }
+  function motionChanged() {
+    pause.hidden = reduced.matches;
+    root.toggleAttribute('data-paused', paused || reduced.matches);
+    pause.title = paused ? pause.dataset.resume : pause.getAttribute('aria-label');
+    schedule();
+  }
+  choices.forEach((button, i) => button.addEventListener('click', () => selectShape(i)));
+  artwork.addEventListener('click', () => selectShape((selected + 1) % choices.length));
+  pause.addEventListener('click', () => {
+    paused = !paused;
+    pause.setAttribute('aria-pressed', String(paused));
+    motionChanged();
+  });
   window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-  }, { passive: true });
-  root.addEventListener('pointerleave', () => {
-    pointer.x = -1000;
-    pointer.y = -1000;
+  welcome.addEventListener('artlayout', measureArt);
+  welcome.addEventListener('artprogress', event => {
+    offset = event.detail.offset;
+    chapter = event.detail.chapterPosition;
+    sections.forEach((name, index) => {
+      style[name] = Math.max(0, 1 - Math.abs(chapter - index));
+    });
+    schedule();
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(measureCopy).observe(welcome.parentElement);
+  welcome.addEventListener('artpointer', ({ detail }) => {
+    pointer.x = detail?.x ?? -1000;
+    pointer.y = detail?.y ?? -1000;
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
     else schedule();
   });
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) stop();
-    else resize();
-  });
-  new MutationObserver(refreshPalette).observe(root, { attributeFilter: ['data-theme'] });
+  reduced.addEventListener('change', motionChanged);
+  new MutationObserver(schedule).observe(root, { attributeFilter: ['data-theme'] });
+  motionChanged();
   resize();
 })();

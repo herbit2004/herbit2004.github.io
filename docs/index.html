@@ -13,18 +13,20 @@
   <meta property="og:title" content="He Wang (王赫) | HKUST CSE">
   <meta property="og:description" content="Research in visual reasoning and multimodal evaluation, alongside selected projects in applied AI and software engineering.">
   <meta property="og:url" content="https://herbit2004.github.io/">
-  <meta name="theme-color" content="#0c1110">
+  <meta name="theme-color" content="#111210">
   <script>
     try {
       const theme = localStorage.getItem('homepage-theme');
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <link rel="icon" href="assets/images/favicon.png?v=6" type="image/png" sizes="64x64">
-  <link rel="icon" href="assets/images/favicon.svg?v=6" type="image/svg+xml" sizes="any">
-  <link rel="stylesheet" href="assets/site.css?v=30">
-  <script src="assets/site.js?v=15" defer></script>
-  <script src="assets/particles.js?v=9" defer></script>
+  <link rel="icon" href="assets/images/favicon.png?v=10" type="image/png" sizes="64x64">
+  <link rel="icon" href="assets/images/favicon.svg?v=10" type="image/svg+xml" sizes="any">
+  <link rel="preload" href="assets/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css?v=51">
+  <script src="assets/site.js?v=33" defer></script>
+  <script src="assets/prints.js?v=4" defer></script>
+  <script src="assets/particles.js?v=26" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -52,15 +54,16 @@
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="site-ambience" aria-hidden="true">
-    <div class="ambient-halo"></div>
-    <div class="ambient-welcome"></div>
     <canvas class="ambient-particles"></canvas>
   </div>
   <header class="site-header">
     <div class="header-bar frame">
       <a class="home-link" href="#top" aria-label="He Wang, back to top">
-        <span class="site-name">He Wang</span>
-        <span class="site-initials" aria-hidden="true">HW</span>
+        <svg class="small-brand" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M7 13Q7 6 19 4V30C26 24 32 22 39 22C50 22 56 28 56 40V51Q56 58 44 60V40C44 31 32 30 24 41L12 58H7Z"/>
+          <ellipse cx="49" cy="10" rx="9.5" ry="5.8" transform="rotate(-33 49 10)"/>
+        </svg>
+        <span class="wordmark" aria-hidden="true">h<span>erbit</span></span>
       </a>
       <div class="site-index">
         <nav class="site-links" aria-label="Page index">
@@ -71,7 +74,7 @@
         <div class="reading-progress" aria-hidden="true"><span></span></div>
       </div>
       <div class="header-controls">
-        <a class="locale-switch" href="zh/" hreflang="zh-Hans" aria-label="Switch to Chinese" title="Switch to Chinese">
+        <a class="locale-switch" href="zh/index.html" hreflang="zh-Hans" aria-label="Switch to Chinese" title="Switch to Chinese">
           <span class="locale-alternate" aria-hidden="true">CH</span>
           <span class="locale-divider" aria-hidden="true">/</span>
           <span class="locale-current" aria-hidden="true">EN</span>
@@ -94,7 +97,7 @@
       <section class="hero" aria-labelledby="he-wang">
         <p class="welcome-greeting">Welcome to my homepage</p>
         <div class="hero-copy">
-          <h1 id="he-wang">He&nbsp;Wang <span class="hero-name-alternate" lang="zh-Hans">王赫</span></h1>
+          <h1 id="he-wang"><span class="hero-name"><span>He</span>&nbsp;<span>Wang</span></span> <span class="hero-name-alternate" lang="zh-Hans">王赫</span></h1>
           <div class="introduction">
             <p>Hi, I’m herbit.</p>
             <p>I have experience working on AI agents for investment research and data analysis. That work made me curious about the limits of AI and how it handles complex information and tasks in the real world. As AI takes on more of that work, I find myself wondering where human judgment and creativity will continue to matter most.</p>
@@ -152,7 +155,23 @@
             </a>
           </li>
         </ol>
+        <button class="art-stage" type="button" aria-label="Switch artwork" hidden></button>
         <div class="welcome-footer">
+          <div class="art-controls" role="group" aria-label="Motion artwork" hidden>
+            <button type="button" data-shape="0" aria-pressed="true" aria-label="Trefoil knot" title="Trefoil knot">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 12C33 12 31 27 23 27S8 15 10 8C12 1 20 1 22 8S17 27 9 27 0 12 16 12Z"/></svg>
+            </button>
+            <button type="button" data-shape="1" aria-pressed="false" aria-label="Rosette" title="Rosette">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10.4 9.1a5.6 5.6 0 1 1 11.2 0 5.6 5.6 0 1 1 3.5 10.6 5.6 5.6 0 1 1-9.1 6.6 5.6 5.6 0 1 1-9.1-6.6 5.6 5.6 0 1 1 3.5-10.6Z"/></svg>
+            </button>
+            <button type="button" data-shape="2" aria-pressed="false" aria-label="Infinity loop" title="Infinity loop">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16C11 7 3 7 3 16s8 9 13 0 13-9 13 0-8 9-13 0Z"/></svg>
+            </button>
+            <button class="motion-toggle" type="button" data-resume="Resume motion" aria-label="Pause motion" aria-pressed="false">
+              <svg viewBox="0 0 24 24" class="pause-icon" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+              <svg viewBox="0 0 24 24" class="play-icon" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>
+            </button>
+          </div>
           <a class="welcome-next" href="#profile" aria-label="Scroll to profile">
             <svg aria-hidden="true" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
               <path d="m3 5 9 5.5 9-5.5"/>
@@ -166,7 +185,7 @@
 
     <div class="sections">
       <section id="research" class="site-section site-section--research" aria-labelledby="research-title" tabindex="-1">
-        <h2 id="research-title"><span>Research</span></h2>
+        <h2 id="research-title"><span>Research</span><svg class="section-mark" aria-hidden="true" viewBox="0 0 56 56"><ellipse cx="28" cy="28" rx="12" ry="25"/><ellipse cx="28" cy="28" rx="12" ry="25" transform="rotate(60 28 28)"/><ellipse cx="28" cy="28" rx="12" ry="25" transform="rotate(120 28 28)"/></svg></h2>
         <article class="entry publication-entry">
           <p class="entry-meta">AAAI 2027 Main Technical Track · Accepted</p>
           <h3>Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs</h3>
@@ -210,21 +229,30 @@
       </section>
 
       <section id="projects" class="site-section site-section--projects" aria-labelledby="projects-title" tabindex="-1">
-        <h2 id="projects-title"><span>Projects</span></h2>
-        <article class="entry timeline-row" data-brand="king-armour">
-          <p class="entry-meta timeline-meta"><time datetime="2026-05">May 2026</time> – Present</p>
-          <div class="project-heading">
+        <h2 id="projects-title"><span>Projects</span><svg class="section-mark" aria-hidden="true" viewBox="0 0 56 56"><path d="m28 3 25 13-25 13L3 16Zm-25 25 25 13 25-13M3 40l25 13 25-13"/></svg></h2>
+        <article class="entry project-entry" data-brand="king-armour">
+          <div class="project-copy">
+            <p class="entry-meta"><span><time datetime="2026-05">May 2026</time> – Present</span><span class="project-category">iOS investing</span></p>
             <h3>King Armour</h3>
-            <span class="project-category">iOS investing</span>
+            <p class="entry-role">Product and Frontend Lead&nbsp;· Full-Stack Engineer&nbsp;· Technical Team Leadership</p>
+            <p>King Armour is an iOS app for exploring ETF markets, managing portfolios, and analyzing structured notes. Its Advisory Agent uses data from across the app to answer investment research questions.</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#king-armour"/></svg>
-            <span>King Armour</span>
-          </span>
-          <p class="entry-role">Product and Frontend Lead · Full-Stack Engineer · Technical Team Leadership</p>
-          <p>King Armour is an iOS app for exploring ETF markets, managing portfolios, and analyzing structured notes. Its Advisory Agent uses data from across the app to answer investment research questions.</p>
+          <div class="entry-identities">
+            <a class="entry-identity" href="https://www.sunwahkingsway.com/" aria-label="Sunwah Kingsway website">
+              <img src="assets/images/sunwah-kingsway.png" width="28" height="28" alt="">
+              Sunwah Kingsway <span aria-hidden="true">↗</span>
+            </a>
+          </div>
           <details class="entry-details project-details" name="site-projects">
-            <summary aria-label="King Armour project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <summary aria-label="King Armour project details">
+              <span class="project-poster" aria-hidden="true">
+                <svg class="project-print" viewBox="0 0 520 320" preserveAspectRatio="xMidYMid slice"></svg>
+                <span class="project-marks">
+                  <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#king-armour"/></svg>
+                </span>
+              </span>
+              <span class="project-action"><span class="details-open">Details</span><span class="details-close">Close</span></span>
+            </summary>
             <dl class="project-modules">
               <div>
                 <dt>Markets</dt>
@@ -245,20 +273,23 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row" data-brand="tender-ai">
-          <p class="entry-meta timeline-meta"><time datetime="2026-04">Apr</time> – <time datetime="2026-07">Jul 2026</time></p>
-          <div class="project-heading">
+        <article class="entry project-entry" data-brand="tender-ai">
+          <div class="project-copy">
+            <p class="entry-meta"><span><time datetime="2026-04">Apr</time> – <time datetime="2026-07">Jul 2026</time></span><span class="project-category">Document workflows</span></p>
             <h3>TenderAI</h3>
-            <span class="project-category">Document workflows</span>
+            <p class="entry-role">Product and Interaction Design&nbsp;· Frontend Development&nbsp;· Full-Stack Integration and Evaluation Improvements</p>
+            <p>TenderAI brings tender drafting and bid evaluation into one workflow. Reviewers compare submissions against the requirements set in the tender and can trace assessments back to the source documents.</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#tender-ai"/></svg>
-            <span>TenderAI</span>
-          </span>
-          <p class="entry-role">Product and Interaction Design · Frontend Development · Full-Stack Integration and Evaluation Improvements</p>
-          <p>TenderAI brings tender drafting and bid evaluation into one workflow. Reviewers compare submissions against the requirements set in the tender and can trace assessments back to the source documents.</p>
           <details class="entry-details project-details" name="site-projects">
-            <summary aria-label="TenderAI project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <summary aria-label="TenderAI project details">
+              <span class="project-poster" aria-hidden="true">
+                <svg class="project-print" viewBox="0 0 520 320" preserveAspectRatio="xMidYMid slice"></svg>
+                <span class="project-marks">
+                  <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#tender-ai"/></svg>
+                </span>
+              </span>
+              <span class="project-action"><span class="details-open">Details</span><span class="details-close">Close</span></span>
+            </summary>
             <dl class="project-modules">
               <div>
                 <dt>Tender Generation</dt>
@@ -271,20 +302,23 @@
             </dl>
           </details>
         </article>
-        <article class="entry timeline-row" data-brand="auto-esg">
-          <p class="entry-meta timeline-meta"><time datetime="2025-09">Sep 2025</time> – <time datetime="2026-07">Jul 2026</time></p>
-          <div class="project-heading">
+        <article class="entry project-entry" data-brand="auto-esg">
+          <div class="project-copy">
+            <p class="entry-meta"><span><time datetime="2025-09">Sep 2025</time> – <time datetime="2026-07">Jul 2026</time></span><span class="project-category">Enterprise ESG</span></p>
             <h3>AutoESG</h3>
-            <span class="project-category">Enterprise ESG</span>
+            <p class="entry-role">Energy Analysis and Report Editing&nbsp;· Public Opinion Monitoring Lead&nbsp;· Agent Workflow Integration</p>
+            <p>AutoESG is a workspace for preparing disclosures, evaluating company responses, and analyzing energy use and public coverage. The workflows are available through dedicated tools and a shared conversational interface.</p>
           </div>
-          <span class="timeline-identity" aria-hidden="true">
-            <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#auto-esg"/></svg>
-            <span>AutoESG</span>
-          </span>
-          <p class="entry-role">Energy Analysis and Report Editing · Public Opinion Monitoring Lead · Agent Workflow Integration</p>
-          <p>AutoESG is a workspace for preparing disclosures, evaluating company responses, and analyzing energy use and public coverage. The workflows are available through dedicated tools and a shared conversational interface.</p>
           <details class="entry-details project-details" name="site-projects">
-            <summary aria-label="AutoESG project details"><span class="details-open">Details</span><span class="details-close">Close</span></summary>
+            <summary aria-label="AutoESG project details">
+              <span class="project-poster" aria-hidden="true">
+                <svg class="project-print" viewBox="0 0 520 320" preserveAspectRatio="xMidYMid slice"></svg>
+                <span class="project-marks">
+                  <svg class="project-mark" width="28" height="28"><use href="assets/images/projects.svg#auto-esg"/></svg>
+                </span>
+              </span>
+              <span class="project-action"><span class="details-open">Details</span><span class="details-close">Close</span></span>
+            </summary>
             <dl class="project-modules">
               <div>
                 <dt>Smart ESG Rating</dt>
@@ -315,56 +349,73 @@
         </article>
       </section>
       <section class="site-section site-section--experience" id="experience" aria-labelledby="experience-title" tabindex="-1">
-        <h2 id="experience-title"><span>Experience</span></h2>
-        <article class="entry timeline-row" data-brand="meituan">
-          <p class="entry-meta timeline-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
-          <h3><a data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">Meituan</a></h3>
-          <span class="timeline-identity timeline-identity--stack">
-            <a class="timeline-brand" data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">
-              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#meituan"/></svg>
-              <span>Meituan</span>
-            </a>
-            <a class="timeline-brand" data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336" aria-label="Xiaomei on the App Store">
-              <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg?v=2#xiaomei"/></svg>
-              <span>Xiaomei</span>
-            </a>
-          </span>
-          <p class="entry-role">Agent R&amp;D Engineering Intern · Beam-RD</p>
-          <ul class="experience-notes" role="list">
-            <li><strong>Product engineering.</strong> Built conversational features and integrated Meituan services for <a data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336">Xiaomei</a>, the company’s consumer AI assistant.</li>
-            <li><strong>End-to-end agent development.</strong> In a small cross-functional team, explored an AI-assisted development model that combined needs assessment, product and interaction design, full-stack prototyping, and pilot testing.</li>
-          </ul>
+        <h2 id="experience-title"><span>Experience</span><svg class="section-mark" aria-hidden="true" viewBox="0 0 56 56"><path d="M28 28C17 10 2 12 2 28s15 18 26 0 26-16 26 0-15 18-26 0Z"/></svg></h2>
+        <article class="entry work-entry" data-brand="meituan">
+          <div class="work-heading">
+            <p class="entry-meta"><time datetime="2026-01">Jan</time> – <time datetime="2026-03">Mar 2026</time></p>
+            <h3><a data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">Meituan</a></h3>
+            <p class="entry-role">Agent R&amp;D Engineering Intern&nbsp;· Beam-RD</p>
+            <div class="entry-identities">
+              <a class="entry-identity" data-link-pair="organization" href="https://www.meituan.com/en-US/about-us">
+                <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#meituan"/></svg>
+                <span>Meituan</span>
+              </a>
+              <a class="entry-identity" data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336" aria-label="Xiaomei on the App Store">
+                <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg?v=2#xiaomei"/></svg>
+                <span>Xiaomei</span>
+              </a>
+            </div>
+          </div>
+          <div class="work-copy">
+            <ul class="experience-notes" role="list">
+              <li><strong>Product engineering.</strong> Built conversational features and integrated Meituan services for <a data-link-pair="app" href="https://apps.apple.com/sg/app/id6748377336">Xiaomei</a>, the company’s consumer AI assistant.</li>
+              <li><strong>End-to-end agent development.</strong> In a small cross-functional team, explored an AI-assisted development model that combined needs assessment, product and interaction design, full-stack prototyping, and pilot testing.</li>
+            </ul>
+          </div>
         </article>
-        <article class="entry timeline-row" data-brand="hkust">
-          <p class="entry-meta timeline-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
-          <h3><a data-link-pair="organization" href="https://www.fytri.cn/?l=en">HKUST Fok Ying Tung Research Institute</a></h3>
-          <a class="timeline-identity" data-link-pair="organization" href="https://www.fytri.cn/?l=en" aria-label="HKUST Fok Ying Tung Research Institute website">
-            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#hkust"/></svg>
-            <span>FYTRI</span>
-          </a>
-          <p class="entry-role">Engineer and Research Assistant Intern</p>
-          <p>Led a development team delivering enterprise AI modules. Defined module interfaces and split complex workflows into parallel development tasks, then managed system integration and production rollout. Also supported research experiments and data collection.</p>
+        <article class="entry work-entry" data-brand="hkust">
+          <div class="work-heading">
+            <p class="entry-meta"><time datetime="2025-09">Sep</time> – <time datetime="2025-12">Dec 2025</time></p>
+            <h3><a data-link-pair="organization" href="https://www.fytri.cn/?l=en">HKUST Fok Ying Tung Research Institute</a></h3>
+            <p class="entry-role">Engineer and Research Assistant Intern</p>
+            <div class="entry-identities">
+              <a class="entry-identity" data-link-pair="organization" href="https://www.fytri.cn/?l=en" aria-label="HKUST Fok Ying Tung Research Institute website">
+                <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#hkust"/></svg>
+                <span>FYTRI</span>
+              </a>
+            </div>
+          </div>
+          <div class="work-copy">
+            <p>Led a development team delivering enterprise AI modules. Defined module interfaces and split complex workflows into parallel development tasks, then managed system integration and production rollout. Also supported research experiments and data collection.</p>
+          </div>
         </article>
-        <article class="entry timeline-row" data-brand="candy">
-          <p class="entry-meta timeline-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
-          <h3><a data-link-pair="organization" href="https://www.tgcday.com/">Candy Network Technology Studio</a></h3>
-          <a class="timeline-identity" data-link-pair="organization" href="https://www.tgcday.com/" aria-label="Candy Network Technology Studio website">
-            <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#candy"/></svg>
-            <span lang="zh-Hans">糖果城</span>
-          </a>
-          <p class="entry-role">Engineer and Designer · Part-time</p>
-          <p>Designed and released interactive Android home-screen themes in KLWP, combining touch interactions, motion, and live data visualizations.</p>
-          <p>Released works under the name <span lang="zh-Hans">赫比特人</span>, including collaborations. The works reached tens of thousands of downloads and thousands of paying users.</p>
-          <ul class="experience-notes" role="list">
-            <li><strong>Manufacturer theme stores.</strong> Themes and icon packs <span lang="zh-Hans">《方糖》</span> and <a href="https://www.mtztheme.com/detail/0056161c-806d-430e-9dfd-5195047a079f" lang="zh-Hans">《焦糖》</a>.</li>
-            <li><strong>KLWP themes.</strong> Frost UI, <a href="https://www.tgcday.com/h-pd-265.html">SOAP UI</a>, and <a href="https://www.tgcday.com/h-pd-399.html">Note UI</a>.</li>
-          </ul>
+        <article class="entry work-entry" data-brand="candy">
+          <div class="work-heading">
+            <p class="entry-meta"><time datetime="2020-02">Feb 2020</time> – <time datetime="2025-06">Jun 2025</time></p>
+            <h3><a data-link-pair="organization" href="https://www.tgcday.com/">Candy Network Technology Studio</a></h3>
+            <p class="entry-role">Engineer and Designer&nbsp;· Part-time</p>
+            <div class="entry-identities">
+              <a class="entry-identity" data-link-pair="organization" href="https://www.tgcday.com/" aria-label="Candy Network Technology Studio website">
+                <svg class="affiliation-mark" width="28" height="28" aria-hidden="true"><use href="assets/images/affiliations.svg#candy"/></svg>
+                <span lang="zh-Hans">糖果城</span>
+              </a>
+            </div>
+          </div>
+          <div class="work-copy">
+            <p>Designed and released interactive Android home-screen themes in KLWP, combining touch interactions, motion, and live data visualizations.</p>
+            <p>Released works under the name <span lang="zh-Hans">赫比特人</span>, including collaborations. The works reached tens of thousands of downloads and thousands of paying users.</p>
+            <ul class="experience-notes" role="list">
+              <li><strong>Manufacturer theme stores.</strong> Themes and icon packs <span lang="zh-Hans">《方糖》</span> and <a href="https://www.mtztheme.com/detail/0056161c-806d-430e-9dfd-5195047a079f" lang="zh-Hans">《焦糖》</a>.</li>
+              <li><strong>KLWP themes.</strong> Frost UI, <a href="https://www.tgcday.com/h-pd-265.html">SOAP UI</a>, and <a href="https://www.tgcday.com/h-pd-399.html">Note UI</a>.</li>
+            </ul>
+          </div>
         </article>
       </section>
     </div>
   </main>
 
   <footer class="site-footer frame">
+    <span class="wordmark" aria-hidden="true">h<span>erbit</span></span>
     <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
   </footer>
 </body>

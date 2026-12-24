@@ -1,18 +1,17 @@
 const header = document.querySelector('.site-header');
-const headerBar = header.querySelector('.header-bar');
 const progress = header.querySelector('.reading-progress span');
+const headerBar = header.querySelector('.header-bar');
 const indexScroller = header.querySelector('.site-links');
-const links = Array.from(indexScroller.querySelectorAll('a'), (link) => ({
-  link,
-  section: document.getElementById(link.hash.slice(1)),
-}));
+const links = Array.from(indexScroller.querySelectorAll('a'), (link) => {
+  const section = document.getElementById(link.hash.slice(1));
+  return { link, section };
+});
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const themeToggle = header.querySelector('.theme-toggle');
 const languageLink = header.querySelector('a.locale-switch, .locale-switch a');
 const languagePage = new URL(languageLink.href);
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const root = document.documentElement;
-const ambience = document.querySelector('.site-ambience');
 const welcomeStage = document.querySelector('.welcome-stage');
 const hero = welcomeStage.querySelector('.hero');
 const welcomeName = hero.querySelector('h1');
@@ -40,7 +39,13 @@ themeToggle.addEventListener('click', () => {
     applyTheme(theme);
     return;
   }
-  document.startViewTransition(() => applyTheme(theme));
+  const { x, y, width, height } = themeToggle.getBoundingClientRect();
+  root.style.setProperty('--theme-x', x + width / 2 + 'px');
+  root.style.setProperty('--theme-y', y + height / 2 + 'px');
+  root.classList.add('is-switching');
+  document.startViewTransition(() => applyTheme(theme)).finished.finally(() => {
+    root.classList.remove('is-switching');
+  });
 });
 
 syncThemeControls();
@@ -51,6 +56,7 @@ let floating = false;
 let headerFold = 0;
 let readingFraction = 0;
 let currentLink = null;
+let chapterPosition = -1;
 let welcomeTravel = 1;
 let welcomeThreshold = 0;
 let welcomeProgress = -1;
@@ -58,61 +64,93 @@ let welcomeReleaseAt = 0;
 let welcomeReleaseRange = 0;
 let welcomeDriftOffset = 0;
 
-function positionWelcomeItem(item, centerX, top, scale) {
-  const shiftX = centerX - item.offsetWidth / 2 - item.offsetLeft;
-  const shiftY = top - item.offsetTop;
-  item.style.setProperty('--welcome-x', shiftX + 'px');
-  item.style.setProperty('--welcome-y', shiftY + 'px');
+const primaryName = welcomeName.querySelector('.hero-name');
+const alternateName = welcomeName.querySelector('.hero-name-alternate');
+const portrait = welcomeProfile.querySelector('.hero-portrait');
+const contacts = welcomeProfile.querySelector('.profile-links');
+const greeting = hero.querySelector('.welcome-greeting');
+const artStage = hero.querySelector('.art-stage');
+const isChinese = root.lang.startsWith('zh');
+
+// All offsets refer to untransformed layout. Measuring a partially animated
+// rectangle here would cause the portrait to jump on resize or font load.
+function positionWelcomeItem(item, x, y, scale = 1) {
+  item.style.setProperty('--welcome-x', x - item.offsetLeft + 'px');
+  item.style.setProperty('--welcome-y', y - item.offsetTop + 'px');
   item.style.setProperty('--welcome-scale', scale - 1);
-  return { shiftX, shiftY };
 }
 
 function measureWelcome() {
   welcomeStage.setAttribute('data-welcome-ready', '');
   const headerHeight = header.offsetHeight;
-  const viewportHeight = Math.max(1, document.documentElement.clientHeight - headerHeight);
+  const viewportHeight = Math.max(1, root.clientHeight - headerHeight);
   const width = hero.clientWidth;
-  const compact = width < 620;
-  welcomeThreshold = Math.round(Math.min(52, Math.max(32, viewportHeight * .065)));
-  welcomeTravel = Math.min(440, Math.max(180, viewportHeight * .55));
-  const nameScale = Math.min(1.16, width * .9 / welcomeName.offsetWidth);
-  const portraitWidth = Math.min(compact ? 100 : 124, Math.max(45, viewportHeight * .155));
-  const portraitScale = portraitWidth / welcomeProfile.offsetWidth;
-  const nameHeight = welcomeName.offsetHeight * nameScale;
-  const profileHeight = welcomeProfile.offsetHeight * portraitScale;
-  const nameCenter = Math.max(width * (compact ? .44 : .38), welcomeName.offsetWidth * nameScale / 2 + 2);
-  const portraitCenter = width * (compact ? .64 : .69);
-  const titleTop = Math.max(35, Math.min(viewportHeight * (compact ? .18 : .22), viewportHeight - nameHeight - profileHeight - 104));
-  const portraitTop = titleTop + (compact ? nameHeight + 23 : Math.max(nameHeight * .67, viewportHeight * .098));
-
-  welcomeStage.dataset.welcomeThreshold = String(welcomeThreshold);
+  const compact = window.innerWidth <= 680;
+  const stacked = compact && viewportHeight > 440;
+  const footerY = viewportHeight - Math.min(72, Math.max(36, viewportHeight * .09));
+  const available = Math.max(90, footerY - 24);
+  welcomeThreshold = Math.round(Math.min(52, Math.max(28, viewportHeight * .06)));
+  welcomeTravel = Math.min(510, Math.max(225, viewportHeight * .62));
   welcomeStage.style.setProperty('--welcome-header', headerHeight + 'px');
   welcomeStage.style.setProperty('--welcome-height', viewportHeight + 'px');
   welcomeStage.style.setProperty('--welcome-travel', welcomeTravel + 'px');
+  welcomeStage.style.setProperty('--welcome-footer-top', footerY - 24 + 'px');
   welcomeReleaseAt = parseFloat(getComputedStyle(welcomeStage, '::after').blockSize) || welcomeTravel;
-  welcomeReleaseRange = Math.min(90, Math.max(0, welcomeReleaseAt - welcomeTravel) * .68);
-  welcomeStage.style.setProperty('--welcome-title-top', titleTop + 'px');
-  welcomeStage.style.setProperty('--welcome-greeting-x', nameCenter - welcomeName.offsetWidth * nameScale / 2 + 'px');
-  const nameShift = positionWelcomeItem(welcomeName, nameCenter, titleTop, nameScale);
-  positionWelcomeItem(welcomeProfile, portraitCenter, portraitTop, portraitScale);
-  const introRoom = Math.max(0, width - introduction.offsetLeft - introduction.offsetWidth);
-  const followingName = nameShift.shiftY + nameHeight - welcomeName.offsetHeight;
-  const belowProfile = portraitTop + profileHeight + 14 - introduction.offsetTop;
-  const introShiftY = compact ? Math.max(followingName, belowProfile) : followingName;
-  welcomeStage.style.setProperty('--welcome-copy-x', Math.min(nameShift.shiftX * .78, introRoom) + 'px');
-  welcomeStage.style.setProperty('--welcome-copy-y', introShiftY + 'px');
+  welcomeStage.style.setProperty('--release-at', welcomeReleaseAt);
+  welcomeReleaseRange = Math.min(98, Math.max(0, welcomeReleaseAt - welcomeTravel) * .68);
 
-  educationMarks.forEach((mark, index) => {
-    const row = mark.closest('.timeline-row');
-    const frame = mark.getBoundingClientRect();
-    const logo = mark.querySelector('svg').getBoundingClientRect();
-    const logoCenterX = row.offsetLeft + mark.offsetLeft + logo.left - frame.left + logo.width / 2;
-    const logoCenterY = row.offsetTop + mark.offsetTop + logo.top - frame.top + logo.height / 2;
-    const startX = width / 2 + (index - (educationMarks.length - 1) / 2) * 43;
-    const startY = viewportHeight - 39;
-    mark.style.setProperty('--welcome-logo-x', startX - logoCenterX + 'px');
-    mark.style.setProperty('--welcome-logo-y', startY - logoCenterY + 'px');
+  const titleWidth = width * (stacked ? .97 : .48) * (isChinese ? .64 : 1);
+  const titleScale = Math.min(titleWidth / primaryName.offsetWidth,
+    available * (stacked ? .175 : .32) / primaryName.offsetHeight);
+  const nameHeight = primaryName.offsetHeight * titleScale;
+  const portraitSize = Math.max(38, Math.min(stacked ? 54 : 72, width * .085 + 20, available * .145));
+  const rowHeight = Math.max(portraitSize, contacts.offsetHeight);
+  const rowGap = Math.min(40, nameHeight * .27);
+  const gutter = Math.max(10, Math.min(width * .022, 32));
+  const greetingGap = Math.min(18, nameHeight * .095);
+  const blockHeight = greeting.offsetHeight + greetingGap + nameHeight + rowGap + rowHeight;
+  const artSize = Math.max(0, stacked
+    ? Math.min(width * .98, available - blockHeight - 32)
+    : Math.min(width * .49, available * .96));
+  const blockY = stacked ? Math.max(6,(available - blockHeight - artSize) * .36) :
+    Math.max(0,(available - blockHeight) * .49);
+  const titleY = blockY + greeting.offsetHeight + greetingGap;
+  const rowY = titleY + nameHeight + rowGap + rowHeight / 2;
+  const left = stacked ? Math.max(0,(width - primaryName.offsetWidth * titleScale) / 2) : 0;
+  const rowRoom = width * (stacked ? 1 : .515) - portraitSize - gutter * 2.25 - contacts.offsetWidth;
+  const altScale = Math.min(isChinese ? 1.02 : 1.1,
+    Math.max(.6, rowRoom / alternateName.offsetWidth),
+    (rowHeight * (isChinese ? .53 : .48)) / alternateName.offsetHeight);
+  const rowWidth = portraitSize + gutter * 2.25 + alternateName.offsetWidth * altScale + contacts.offsetWidth;
+  const rowX = stacked ? (width - rowWidth) / 2 : 0;
+  const artX = stacked ? (width - artSize) / 2 : width * .756 - artSize / 2;
+  const artY = stacked ? (blockY + blockHeight + available - artSize) / 2 : (available - artSize) / 2;
+  Object.assign(artStage.style, {
+    left: artX + 'px', top: artY + 'px', width: artSize + 'px', height: artSize + 'px',
   });
+  greeting.style.setProperty('--welcome-greeting-top', blockY + 'px');
+  greeting.style.setProperty('--greeting-exit', Math.max(28, titleY - primaryName.offsetTop) + 'px');
+  greeting.style.left = stacked ? (width - greeting.offsetWidth) / 2 + 'px' : '';
+  positionWelcomeItem(primaryName, left - nameHeight * .035, titleY, titleScale);
+  positionWelcomeItem(portrait, rowX, rowY - portraitSize / 2, portraitSize / portrait.offsetWidth);
+  positionWelcomeItem(alternateName, rowX + portraitSize + gutter,
+    rowY - alternateName.offsetHeight * altScale / 2, altScale);
+  positionWelcomeItem(contacts, rowX + rowWidth - contacts.offsetWidth, rowY - contacts.offsetHeight / 2);
+  welcomeStage.style.setProperty('--welcome-copy-y', Math.max(50, blockY + blockHeight - introduction.offsetTop) + 'px');
+
+  let x = 0;
+  for (const mark of educationMarks) {
+    const row = mark.closest('.timeline-row');
+    const logo = mark.querySelector('svg');
+    const markX = row.offsetLeft + mark.offsetLeft;
+    const markY = row.offsetTop + mark.offsetTop;
+    const offsetX = compact ? (mark.offsetWidth - logo.clientWidth) / 2 : 0;
+    const offsetY = compact ? logo.clientHeight / 2 : mark.offsetHeight / 2;
+    mark.style.setProperty('--welcome-logo-x', x - markX - offsetX + 'px');
+    mark.style.setProperty('--welcome-logo-y', footerY - markY - offsetY + 'px');
+    x += compact ? logo.clientWidth + 13 : mark.offsetWidth + 27;
+  }
+  welcomeStage.dispatchEvent(new Event('artlayout'));
   scheduleReadingPosition();
 }
 
@@ -151,13 +189,35 @@ function updateWelcome(top) {
   const raw = Math.min(1, Math.max(0, top - welcomeThreshold) / (welcomeTravel - welcomeThreshold));
   const next = motionPreference.matches ? Number(raw >= .5) : raw ** 3 * (10 - 15 * raw + 6 * raw ** 2);
   if (next === welcomeProgress) return;
+  // Move the portrait and its links together, clearing the reading column
+  // before the introduction starts. The labels follow the school marks.
+  const ramp = (start, end) => {
+    const t = Math.max(0, Math.min(1, (next - start) / (end - start)));
+    return t * t * (3 - 2 * t);
+  };
+  if (next > .08) welcomeStage.classList.remove('is-arriving');
   welcomeProgress = next;
-  welcomeStage.style.setProperty('--welcome-progress', next);
-  ambience.style.setProperty('--welcome-progress', next);
+  const profile = ramp(.055, .61);
+  const style = welcomeStage.style;
+  style.setProperty('--welcome-progress', next);
+  style.setProperty('--name-remain', (1 - next) ** 2);
+  style.setProperty('--alternate-opacity', 1 - ramp(.01, .105) + ramp(.64, .87));
+  style.setProperty('--profile-remain', 1 - profile);
+  style.setProperty('--contact-arc', (4 * profile * (1 - profile)) + 'em');
+  style.setProperty('--logo-remain-x', 1 - ramp(.11, .8));
+  style.setProperty('--logo-remain-y', 1 - ramp(window.innerWidth <= 680 ? .11 : .39, .96));
   welcomeStage.toggleAttribute('data-welcome-cover', next <= .25);
-  welcomeStage.toggleAttribute('data-welcome-education-hidden', next <= .47);
-  welcomeStage.toggleAttribute('data-welcome-finished', next >= .92);
+  welcomeStage.toggleAttribute('data-welcome-intro-hidden', next <= .52);
+  welcomeStage.toggleAttribute('data-welcome-education-hidden', next <= .73);
 }
+
+// Fade only the edge that has more index labels beyond it.
+function updateIndexEdges() {
+  const { clientWidth, scrollWidth, scrollLeft } = indexScroller;
+  indexScroller.toggleAttribute('data-before', scrollLeft > 1);
+  indexScroller.toggleAttribute('data-after', scrollWidth - clientWidth - scrollLeft > 1);
+}
+indexScroller.addEventListener('scroll', updateIndexEdges, { passive: true });
 
 function revealIndexLink(link) {
   const { clientWidth, scrollWidth, scrollLeft } = indexScroller;
@@ -165,9 +225,84 @@ function revealIndexLink(link) {
 
   const start = link.offsetLeft;
   const end = start + link.offsetWidth;
-  const target = Math.max(end - clientWidth, Math.min(start, scrollLeft));
+  const target = Math.min(scrollWidth - clientWidth,
+    Math.max(0, end + 12 - clientWidth, Math.min(start - 12, scrollLeft)));
   if (target !== scrollLeft) {
     indexScroller.scrollTo({ left: target, behavior: motionPreference.matches ? 'instant' : 'smooth' });
+  }
+}
+
+// One continuous coordinate for the web and the index.
+// The integers are the settled reading states, starting with the profile.
+const chapters = ['home', ...links.map(({ section }) => section.id)];
+const accents = { home: 'leaf', research: 'iris', projects: 'leaf', experience: 'sun' };
+function updateChapters(top, height, remaining, headerBottom) {
+  const tops = links.map(({ section }) => top + section.getBoundingClientRect().top);
+  let position = 0;
+  let previousEnd = welcomeTravel;
+  for (const [i, sectionTop] of tops.entries()) {
+    // Finish even if a short final section cannot reach the top of the screen.
+    const end = Math.min(remaining, sectionTop - Math.max(headerBottom + 16, height * .21));
+    const start = Math.max(previousEnd, end - height * .6);
+    const t = end <= start ? Number(top >= end) : Math.min(1, Math.max(0, (top - start) / (end - start)));
+    position += t * t * (3 - 2 * t);
+    previousEnd = end;
+  }
+  position = +position.toFixed(4);
+  if (position === chapterPosition) return;
+  chapterPosition = position;
+  const left = Math.floor(position), right = Math.ceil(position);
+  const amount = ((position - left) * 100).toFixed(2) + '%';
+  const blend = (a, b) => a === b ? a : 'color-mix(in srgb, ' + a + ', ' + b + ' ' + amount + ')';
+  const from = accents[chapters[left]], to = accents[chapters[right]];
+  const accent = leaf => {
+    const ink = name => 'var(--' + (name === 'leaf' ? leaf : name) + ')';
+    return blend(ink(from), ink(to));
+  };
+  root.style.setProperty('--accent', accent('leaf'));
+  root.style.setProperty('--brand-dot', accent('brand-green'));
+  links.forEach(({ link }, i) => {
+    const emphasis = Math.max(0, 1 - Math.abs(position - i - 1));
+    link.style.setProperty('--emphasis', (emphasis * 100).toFixed(2) + '%');
+  });
+}
+
+// Prepare each offscreen item before it can be painted. Starting a keyframe
+// only after an intersection callback can expose one fully rendered frame.
+const arrivals = Array.from(document.querySelectorAll('.site-section > :is(h2, .entry)'),
+  target => ({ target, lastVisible: null }));
+function finishArrival(target) {
+  target.classList.remove('arrival-pending', 'section-arrival');
+}
+for (const { target } of arrivals) {
+  target.addEventListener('focusin', () => finishArrival(target));
+}
+function updateArrivals(scroll, height) {
+  const margin = Math.max(160, height * .28);
+  const bounds = arrivals.map(({ target }) => target.getBoundingClientRect());
+  let order = 0;
+  for (const [i, item] of arrivals.entries()) {
+    const { target, lastVisible } = item;
+    const { top, bottom } = bounds[i];
+    const visible = bottom > 0 && top < height;
+    if (visible) item.lastVisible = scroll;
+    if (motionPreference.matches || target.matches(':focus-within')) {
+      finishArrival(target);
+      continue;
+    }
+    const pending = target.classList.contains('arrival-pending');
+    if (visible && pending) {
+      target.style.setProperty('--arrival-delay', Math.min(order++, 3) * 55 + 'ms');
+      target.classList.replace('arrival-pending', 'section-arrival');
+    } else if (!visible && !pending) {
+      // A disclosure can move its neighbours a long way without the reader
+      // going anywhere. Re-arm only after both leaving and scrolling away.
+      const far = bottom < -margin || top > height + margin;
+      if (lastVisible === null || (far && Math.abs(scroll - lastVisible) > margin)) {
+        target.classList.remove('section-arrival');
+        target.classList.add('arrival-pending');
+      }
+    }
   }
 }
 
@@ -183,16 +318,11 @@ function updateReadingPosition() {
   const nextFloating = activeScroll > (floating ? 8 : 22);
   const nextFold = motionPreference.matches ? Number(nextFloating) : Math.min(1, activeScroll / 160);
 
-  let activeLink = null;
-  if (nextFloating) {
-    const readingLine = header.getBoundingClientRect().bottom + 24;
-    for (const { link, section } of links) {
-      if (section.getBoundingClientRect().top <= readingLine) activeLink = link;
-    }
-
-    if (fraction >= 0.998) activeLink = links[links.length - 1].link;
-  }
-
+  updateArrivals(top, page.clientHeight);
+  updateChapters(top, page.clientHeight, remaining, header.getBoundingClientRect().bottom);
+  const activeLink = links[Math.round(chapterPosition) - 1]?.link || null;
+  const offset = Math.max(0, top - welcomeReleaseAt) - welcomeDriftOffset;
+  welcomeStage.dispatchEvent(new CustomEvent('artprogress', { detail: { offset, chapterPosition } }));
   floating = nextFloating;
   if (nextFold !== headerFold) {
     headerFold = nextFold;
@@ -201,17 +331,17 @@ function updateReadingPosition() {
   if (fraction !== readingFraction) {
     readingFraction = fraction;
     progress.style.setProperty('--reading-progress', fraction);
-    ambience.style.setProperty('--ambient-scroll', activeScroll / Math.max(1, remaining - welcomeThreshold));
   }
 
   if (activeLink !== currentLink) {
     currentLink?.removeAttribute('aria-current');
     currentLink = activeLink;
-    if (activeLink) {
-      activeLink.setAttribute('aria-current', 'location');
-      revealIndexLink(activeLink);
-    }
-    languagePage.hash = activeLink?.hash ?? '';
+    activeLink?.setAttribute('aria-current', 'location');
+    revealIndexLink(activeLink || links[0].link);
+  }
+  const hash = activeLink?.hash || (top >= welcomeTravel * .65 ? '#profile' : '');
+  if (languagePage.hash !== hash) {
+    languagePage.hash = hash;
     languageLink.href = languagePage.href;
   }
 }
@@ -264,51 +394,151 @@ if ('Segmenter' in Intl) {
 window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
 window.addEventListener('resize', measureWelcome, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);
-window.addEventListener('pageshow', scheduleReadingPosition);
+
+// Native details groups collapse their previous member when another opens.
+// Follow the selected row only if that collapse would put it behind the nav.
+let pendingReveal;
+document.addEventListener('click', event => {
+  const summary = event.target.closest('.entry-details > summary');
+  pendingReveal?.abort();
+  if (!summary || summary.parentElement.open) return;
+  const panel = summary.parentElement;
+  const section = panel.closest('.site-section');
+  const prior = section.querySelector('details[open]');
+  if (!prior || !(prior.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+
+  const controller = new AbortController();
+  pendingReveal = controller;
+  const cancel = () => controller.abort();
+  for (const type of ['wheel', 'touchstart', 'keydown']) {
+    window.addEventListener(type, cancel, { once: true, passive: true, signal: controller.signal });
+  }
+  const settle = () => {
+    if (controller.signal.aborted || !panel.open) return;
+    const entry = panel.closest('.entry');
+    const top = entry.getBoundingClientRect().top;
+    const bar = header.getBoundingClientRect().bottom + 4;
+    const action = summary.getBoundingClientRect();
+    const fits = entry.classList.contains('project-entry') && action.bottom - top + 48 < window.innerHeight - bar;
+    if (action.top < bar || (fits && top < bar)) {
+      entry.scrollIntoView({ block: 'start' });
+    }
+    controller.abort();
+  };
+  requestAnimationFrame(() => {
+    if (controller.signal.aborted) return;
+    const animations = section.getAnimations({ subtree: true })
+      .filter(animation => animation.transitionProperty === 'block-size' ||
+        animation.transitionProperty === 'height');
+    if (animations.length) Promise.allSettled(animations.map(animation => animation.finished)).then(settle);
+    else settle();
+  });
+});
+// A language change or a direct section link should open at its destination.
+// Enable smooth movement only for subsequent navigation within the page.
+window.addEventListener('pageshow', () => {
+  scheduleReadingPosition();
+  requestAnimationFrame(() => root.setAttribute('data-ready', ''));
+});
 motionPreference.addEventListener('change', scheduleReadingPosition);
 
 if ('ResizeObserver' in window) {
   new ResizeObserver(scheduleReadingPosition).observe(document.querySelector('main'));
   new ResizeObserver(measureWelcome).observe(hero);
+  const indexObserver = new ResizeObserver(() => {
+    updateIndexEdges();
+    if (currentLink) revealIndexLink(currentLink);
+  });
+  indexObserver.observe(indexScroller);
+  for (const { link } of links) indexObserver.observe(link);
 }
+
+// Give the short welcome line its own moment of focus. Leave the original
+// accessible name, and keep the rest of the page free of per-letter effects.
+const words = greeting.textContent.match(isChinese ? /.{1,2}/gu : /\S+\s*/g);
+greeting.replaceChildren(...words.map((word, i) => {
+  const span = document.createElement('span');
+  span.style.setProperty('--order', i);
+  span.textContent = word;
+  return span;
+}));
+
+// The opening is an arrival, not a hover effect. Re-reading the line or
+// scrolling back should never put already legible text out of focus.
+if (!motionPreference.matches && !location.hash && window.scrollY < 1) {
+  welcomeStage.classList.add('is-arriving');
+  welcomeStage.addEventListener('animationend', event => {
+    if (event.animationName === 'focus-name' && event.target === primaryName.lastElementChild) {
+      welcomeStage.classList.remove('is-arriving');
+    }
+  });
+}
+
+// The pointer follows the hot spot immediately. Only the outline changes
+// shape. Never remove the native cursor until a real mouse enters the page.
+const precisePointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+const lens = document.createElement('div');
+lens.className = 'pointer-lens';
+lens.setAttribute('aria-hidden', 'true');
+document.body.append(lens);
+let pointerX = 0, pointerY = 0, pointerFrame = 0;
+
+function hideLens() {
+  if (root.classList.contains('has-lens')) welcomeStage.dispatchEvent(new Event('artpointer'));
+  root.classList.remove('has-lens');
+  lens.classList.remove('is-pressed');
+}
+
+function setLensShape(target) {
+  if (!target) return hideLens();
+  const link = target.closest('a[href],button,summary');
+  // Give a control sole use of the pointer. Use the same hit test for
+  // scrolling under a stationary mouse, including the whole project print.
+  const point = link && link !== artStage ? null : { x: pointerX, y: pointerY };
+  welcomeStage.dispatchEvent(new CustomEvent('artpointer', { detail: point }));
+  const kind = link === artStage ? 'rotate' :
+    link?.matches('.publication-thumbnail') ? 'open' :
+    target.closest('.project-poster') ? (link.parentElement.open ? 'collapse' : 'expand') :
+    link ? 'link' :
+    target.closest('h1,h2,h3,p,dt,dd,time,.experience-notes') ? 'text' : 'diamond';
+  if (lens.dataset.kind === kind) return;
+  lens.dataset.kind = kind;
+  lens.textContent = ({ rotate: '↻', open: '↗', expand: '+', collapse: '−' })[kind] || '';
+}
+
+window.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || !precisePointer.matches) {
+    hideLens();
+    return;
+  }
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  lens.style.translate = pointerX + 'px ' + pointerY + 'px';
+  setLensShape(event.target);
+  root.classList.add('has-lens');
+}, { passive: true });
+function refreshPointer() {
+  if (pointerFrame || !root.classList.contains('has-lens')) return;
+  pointerFrame = requestAnimationFrame(() => {
+    pointerFrame = 0;
+    if (root.classList.contains('has-lens')) setLensShape(document.elementFromPoint(pointerX, pointerY));
+  });
+}
+window.addEventListener('scroll', refreshPointer, { passive: true });
+window.addEventListener('resize', refreshPointer, { passive: true });
+document.addEventListener('pointerover', refreshPointer, { passive: true });
+headerBar.addEventListener('transitionend', refreshPointer);
+document.addEventListener('toggle', refreshPointer, true);
+window.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse') lens.classList.add('is-pressed');
+  else hideLens();
+}, { passive: true });
+window.addEventListener('pointerup', () => lens.classList.remove('is-pressed'));
+root.addEventListener('pointerleave', hideLens);
+window.addEventListener('blur', hideLens);
+window.addEventListener('pointercancel', hideLens);
+precisePointer.addEventListener('change', hideLens);
 
 measureWelcome();
 updateReadingPosition();
-
-if ('IntersectionObserver' in window) {
-  const items = document.querySelectorAll('.site-section > :is(h2, .entry)');
-  const seen = new WeakSet();
-
-  const reveals = new IntersectionObserver((changes) => {
-    const entering = changes
-      .filter(({ target, isIntersecting }) => isIntersecting && !seen.has(target))
-      .sort((first, next) => first.boundingClientRect.top - next.boundingClientRect.top);
-
-    entering.forEach(({ target }, index) => {
-      seen.add(target);
-      if (motionPreference.matches || target.matches(':focus-within')) return;
-      target.style.setProperty('--arrival-delay', Math.min(index, 3) * 55 + 'ms');
-      target.classList.add('section-arrival');
-    });
-  });
-
-  // Keep the current visit when an entry briefly crosses a viewport edge.
-  const resets = new IntersectionObserver((changes) => {
-    for (const { target, isIntersecting } of changes) {
-      if (isIntersecting) continue;
-      seen.delete(target);
-      target.classList.remove('section-arrival');
-    }
-  }, { rootMargin: '150px 0px' });
-
-  for (const item of items) {
-    reveals.observe(item);
-    resets.observe(item);
-    item.addEventListener('focusin', () => item.classList.remove('section-arrival'));
-  }
-
-  motionPreference.addEventListener('change', () => {
-    if (!motionPreference.matches) return;
-    for (const item of items) item.classList.remove('section-arrival');
-  });
-}
+document.fonts?.ready.then(measureWelcome);
