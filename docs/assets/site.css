@@ -1072,9 +1072,9 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
   .sketches.section-arrival:not(:focus-within) .sketch-card {
     animation: print-arrival .72s var(--smooth) calc(var(--arrival-delay, 0s) + var(--offset, 0s)) backwards;
   }
-  .sketch-list li { --offset: 65ms; }
-  .sketch-list li:nth-child(5n+2) { --offset: 125ms; }
-  .sketch-list li:nth-child(5n+3), .sketch-list li:nth-child(5n+4), .sketch-list li:nth-child(5n) { --offset: 185ms; }
+  .sketch-list li { --offset: 185ms; }
+  .sketch-list li:nth-child(1 of :not([inert])) { --offset: 65ms; }
+  .sketch-list li:nth-child(2 of :not([inert])) { --offset: 125ms; }
   .project-details[open] .project-print .print-layer,
   .project-details summary:focus-visible .project-print .print-layer { transform: var(--shift); }
   .project-entry.section-arrival:not(:focus-within) .project-poster {

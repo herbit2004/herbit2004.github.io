@@ -78,6 +78,41 @@
   const ground = (print, color) => shape(print, color, 'M0 0H360V200H0Z');
   const sparkle = 'M0 -18Q2 -2 17 0Q2 2 0 18Q-2 2 -17 0Q-2 -2 0 -18Z';
 
+  function sf2(print) {
+    const mint = '#76e4bd', violet = '#ab9aff';
+    ground(print, gold);
+    const synth = layer(print, ink, null, 'g', { transform: 'rotate(-7 180 100)' });
+    const panel = (fill, x, y, width, height, rx, motion) =>
+      layer(synth, fill, motion, 'rect', { x, y, width, height, rx });
+    panel(ink, 52, 31, 256, 141, 14);
+    panel(violet, 56, 35, 248, 126, 10);
+
+    // The playhead sweeps across the piano roll as the mixer dials turn.
+    panel(ink, 65, 44, 140, 47, 5);
+    shape(synth, '#514b83', 'M100 46h1v43h-1zM135 46h1v43h-1zM170 46h1v43h-1z');
+    for (const [x, y, width, color] of [
+      [72, 74, 26, mint], [99, 63, 18, mint], [119, 53, 35, coral],
+      [136, 74, 30, gold], [156, 63, 20, mint], [178, 53, 18, coral]
+    ]) panel(color, x, y, width, 7, 2);
+    shape(synth, paper, 'M102 45h12l-5 7v37h-2V52Z', 'translateX(57px)');
+    for (const [x, angle] of [[229, 50], [272, -68]]) {
+      circle(synth, ink, x, 67, 18);
+      circle(synth, paper, x, 67, 14.5);
+      const dial = layer(synth, ink, null, 'g', { transform: 'translate(' + x + ' 67)' });
+      shape(dial, ink, 'M-2 -14h4v12h-4Z', 'rotate(' + angle + 'deg)')
+        .style.transformOrigin = '0 0';
+    }
+
+    panel(ink, 63, 99, 234, 60, 5);
+    for (let i = 0; i < 10; i++) {
+      const fill = i === 2 ? mint : i === 7 ? coral : paper;
+      panel(fill, 66 + 23*i, 101, 21, 52, 3, fill === paper ? null : 'translateY(4px)');
+    }
+    for (const i of [1, 2, 4, 5, 6, 8, 9]) panel(ink, 59 + 23*i, 99, 12, 34, 2);
+    layer(print, paper, null, 'path', { d: sparkle, transform: 'translate(37 38)' });
+    layer(print, ink, null, 'path', { d: sparkle, transform: 'translate(333 150) scale(.7)' });
+  }
+
   function keys(print) {
     ground(print, '#ff8068');
     const keyboard = layer(print, ink, null, 'g', { transform: 'translate(172 115) rotate(-19)' });
@@ -167,6 +202,6 @@
     shape(print, ink, 'M45 119q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9m266-60q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9');
   }
 
-  const sketchArt = { keys, pet, campus, story, knowledge };
+  const sketchArt = { sf2, keys, pet, campus, story, knowledge };
   for (const print of document.querySelectorAll('.sketch-print')) sketchArt[print.dataset.sketch]?.(print);
 })();
