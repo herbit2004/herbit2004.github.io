@@ -84,7 +84,7 @@ main, .site-footer { position: relative; }
   pointer-events: none;
 }
 .header-bar {
-  --capsule-max: 40rem;
+  --capsule-max: 43rem;
   --capsule-padding: clamp(.5rem, 2.5vw, 1.6rem);
   --capsule-inset: max(0px, (100cqi - var(--capsule-max)) / 2);
   position: relative;
@@ -186,10 +186,11 @@ main, .site-footer { position: relative; }
   display: flex;
   align-items: center;
   justify-self: end;
-  gap: .75rem;
-  transform: translateX(calc((var(--capsule-inset) + var(--capsule-padding)) * -1 * var(--header-fold)));
+  gap: .35rem;
+  /* Compensate for the inset between the icon stroke and its hit area. */
+  transform: translateX(calc((.66rem - var(--capsule-inset) - var(--capsule-padding)) * var(--header-fold)));
 }
-.locale-switch { align-items: baseline; gap: .27rem; padding: .6rem 0; font-weight: 655; line-height: 1; }
+.locale-switch { margin-right: .47rem; align-items: baseline; gap: .27rem; padding: .6rem 0; font-weight: 655; line-height: 1; }
 .locale-current { font-size: .94rem; }
 .locale-alternate, .locale-divider { color: var(--muted); font-size: .77rem; }
 .locale-divider { opacity: .66; }
@@ -864,7 +865,7 @@ h3 {
   font-weight: 500;
   letter-spacing: -.015em;
 }
-.sketch-controls { gap: .22rem; }
+.sketch-controls { gap: .22rem; margin-left: auto; }
 .sketch-controls button {
   display: grid;
   place-items: center;
@@ -977,18 +978,6 @@ h3 {
   .sketch-controls button { width: clamp(2rem, 10.7vw, 2.75rem); }
   .sketch-controls button:not(.sketch-playback) svg { width: 1.6rem; }
   .sketch-meta { font-size: .82rem; }
-  .sketch-list.is-looping .sketch-card { pointer-events: none; }
-  .sketch-list.is-looping .sketch-print { pointer-events: auto; }
-  .sketch-list.is-looping .sketch-caption {
-    width: calc(100% / .86);
-    opacity: 0;
-  }
-  .sketch-list.is-looping .sketch-caption.is-current {
-    opacity: 1;
-    position: relative;
-    z-index: 1;
-    pointer-events: auto;
-  }
 }
 
 .work-entry {
@@ -1062,14 +1051,11 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
     transition: transform .75s var(--smooth) calc(var(--order) * 12ms);
   }
   .sketch-card h4 { transition: color .25s; }
-  @media (max-width: 680px) {
-    .sketch-caption.is-current { animation: caption-arrival .23s ease-out; }
-    @keyframes caption-arrival { from { opacity: 0; } }
-  }
   .sketch-action span { transition: transform .36s var(--smooth); }
-  .sketch-card:focus-visible .print-layer { transform: var(--shift); }
+  .sketch-card:focus-visible .sketch-print:not([data-reactive]) .print-layer { transform: var(--shift); }
   .sketches.section-arrival:not(:focus-within) .sketch-heading,
-  .sketches.section-arrival:not(:focus-within) .sketch-card {
+  .sketches.section-arrival:not(:focus-within) .sketch-list .sketch-card,
+  .sketches.section-arrival:not(:focus-within) .sketch-reader {
     animation: print-arrival .72s var(--smooth) calc(var(--arrival-delay, 0s) + var(--offset, 0s)) backwards;
   }
   .sketch-list li { --offset: 185ms; }
@@ -1085,7 +1071,7 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
     to { opacity: 1; transform: none; }
   }
   @media (hover: hover) and (pointer: fine) {
-    .sketch-card:hover .print-layer { transform: var(--shift); }
+    .sketch-card:hover .sketch-print:not([data-reactive]) .print-layer { transform: var(--shift); }
     .sketch-card:hover .sketch-action span { transform: translate(.13em, -.13em); }
     .project-details summary:hover .project-print .print-layer { transform: var(--shift); }
     .project-details summary:hover .project-action { scale: 1.07; }
@@ -1378,20 +1364,13 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 
 @media (max-width: 780px) {
   :root { --header-height: 4.55rem; }
-  .header-bar { --capsule-padding: .5rem; grid-template-columns: auto minmax(0,1fr) auto; }
   .wordmark { font-size: 1.45rem; }
-  .header-controls { gap: .45rem; }
-  .site-index { justify-self: center; max-width: 100%; }
-  .site-links { justify-content: safe center; gap: 1rem; padding-inline: .25rem; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
-  .site-links:lang(zh) { gap: clamp(1.35rem, 5.8vw, 2rem); }
+  .site-links { overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
   .site-links::-webkit-scrollbar { display: none; }
-  .site-links[data-before] { --hide-left: 12px; }
-  .site-links[data-after] { --hide-right: 12px; }
   .site-links:is([data-before],[data-after]) {
     mask-image: linear-gradient(to right, transparent, black var(--hide-left, 0px),
       black calc(100% - var(--hide-right, 0px)), transparent);
   }
-  .site-links a { font-size: .9rem; }
   .site-links a:focus-visible { outline-offset: -2px; }
   .timeline-row { --identity-width: 5.25rem; }
   .timeline-identity {
@@ -1428,16 +1407,8 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 @media (max-width: 680px) {
   .frame { width: calc(100% - clamp(2.4rem,10vw,4rem)); }
   .header-bar {
-    --capsule-padding: 0px;
-    padding-inline: .5rem;
-    width: calc(100% - 1.5rem);
-    gap: .55rem;
     min-height: 3.625rem;
   }
-  .header-controls { gap: .25rem; }
-  .locale-switch { gap: .17rem; }
-  .locale-current { font-size: .85rem; }
-  .locale-alternate,.locale-divider { font-size: .7rem; }
   .theme-toggle { width: 2.25rem; height: 2.25rem; }
   .theme-toggle svg { width: 1.17rem; }
   .welcome-stage[data-welcome-ready] { --welcome-hold: clamp(94px,20svh,178px); }
@@ -1494,11 +1465,8 @@ a.entry-identity:is(:hover,:focus-visible) { color: var(--brand-heading); }
 @media (max-width: 540px) {
   .home-link .wordmark { display: none; }
   .home-link .small-brand { display: block; width: 1.76rem; height: 1.76rem; }
-  .header-bar { width: calc(100% - 1.1rem); padding-inline: .2rem; gap: .4rem; }
-  .site-links { gap: .76rem; padding-inline: .12rem; }
 }
 @media (max-width: 370px) {
-  .header-bar { padding-inline: .12rem; gap: .32rem; }
   .hero-profile { width: 5.8rem; }
   .profile-links a { width: 1.91rem; }
   .art-controls button { width: 1.92rem; height: 1.92rem; }

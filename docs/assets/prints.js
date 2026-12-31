@@ -79,38 +79,33 @@
   const sparkle = 'M0 -18Q2 -2 17 0Q2 2 0 18Q-2 2 -17 0Q-2 -2 0 -18Z';
 
   function sf2(print) {
-    const mint = '#76e4bd', violet = '#ab9aff';
-    ground(print, gold);
-    const synth = layer(print, ink, null, 'g', { transform: 'rotate(-7 180 100)' });
-    const panel = (fill, x, y, width, height, rx, motion) =>
-      layer(synth, fill, motion, 'rect', { x, y, width, height, rx });
-    panel(ink, 52, 31, 256, 141, 14);
-    panel(violet, 56, 35, 248, 126, 10);
+    print.innerHTML = `
+      <rect width="360" height="200" fill="#ffcc54"/>
+      <g transform="rotate(-7 180 100)">
+        <rect x="52" y="31" width="256" height="141" rx="14" fill="#242143"/>
+        <rect x="56" y="35" width="248" height="126" rx="10" fill="#ab9aff"/>
+        <rect x="65" y="44" width="140" height="47" rx="5" fill="#242143"/>
+        <path fill="#514b83" d="M100 46h1v43h-1zM135 46h1v43h-1zM170 46h1v43h-1z"/>
+        <g class="hb-notes"></g>
+        <path class="hb-head" transform="translate(3.69 0)" fill="#fff5d8" d="M102 45h12l-5 7v37h-2V52Z"/>
+        <g transform="translate(229 67)"><circle r="16.2" stroke="#242143" stroke-width="3.7" fill="#fff5d8"/><path class="hb-knob" fill="#242143" d="M-2 -14h4v13h-4z"/></g>
+        <g transform="translate(272 67)"><circle r="16.2" stroke="#242143" stroke-width="3.7" fill="#fff5d8"/><path class="hb-knob" fill="#242143" d="M-2 -14h4v13h-4z"/></g>
+        <rect x="63" y="99" width="234" height="60" rx="5" fill="#242143"/>
+        <g class="hb-keys"></g>
+      </g>
+      <path fill="#fff5d8" d="M37 18q2 18 19 20-17 2-19 20-2-18-19-20 17-2 19-20"/>
+      <path fill="#242143" d="M332 135q1 14 14 15-13 1-14 15-1-14-14-15 13-1 14-15"/>`;
 
-    // The playhead sweeps across the piano roll as the mixer dials turn.
-    panel(ink, 65, 44, 140, 47, 5);
-    shape(synth, '#514b83', 'M100 46h1v43h-1zM135 46h1v43h-1zM170 46h1v43h-1z');
-    for (const [x, y, width, color] of [
-      [72, 74, 26, mint], [99, 63, 18, mint], [119, 53, 35, coral],
-      [136, 74, 30, gold], [156, 63, 20, mint], [178, 53, 18, coral]
-    ]) panel(color, x, y, width, 7, 2);
-    shape(synth, paper, 'M102 45h12l-5 7v37h-2V52Z', 'translateX(57px)');
-    for (const [x, angle] of [[229, 50], [272, -68]]) {
-      circle(synth, ink, x, 67, 18);
-      circle(synth, paper, x, 67, 14.5);
-      const dial = layer(synth, ink, null, 'g', { transform: 'translate(' + x + ' 67)' });
-      shape(dial, ink, 'M-2 -14h4v12h-4Z', 'rotate(' + angle + 'deg)')
-        .style.transformOrigin = '0 0';
+    const notes=print.querySelector('.hb-notes');
+    const keys=print.querySelector('.hb-keys');
+    const mint='#76e4bd';
+    for(const [x,y,width,fill] of [[72,74,26,mint],[99,63,18,mint],[119,53,35,coral],
+      [136,74,30,gold],[156,63,20,mint],[178,53,18,coral]]) {
+      layer(notes,fill,null,'rect',{x,y,width,height:7,rx:2});
     }
-
-    panel(ink, 63, 99, 234, 60, 5);
-    for (let i = 0; i < 10; i++) {
-      const fill = i === 2 ? mint : i === 7 ? coral : paper;
-      panel(fill, 66 + 23*i, 101, 21, 52, 3, fill === paper ? null : 'translateY(4px)');
-    }
-    for (const i of [1, 2, 4, 5, 6, 8, 9]) panel(ink, 59 + 23*i, 99, 12, 34, 2);
-    layer(print, paper, null, 'path', { d: sparkle, transform: 'translate(37 38)' });
-    layer(print, ink, null, 'path', { d: sparkle, transform: 'translate(333 150) scale(.7)' });
+    for(let i=0;i<10;i++) layer(keys,i===2?mint:i===7?coral:paper,null,'rect',
+      {x:66+i*23,y:101,width:21,height:52,rx:3});
+    for(const i of [1,2,4,5,6,8,9]) layer(keys,ink,null,'rect',{x:59+i*23,y:99,width:12,height:34,rx:2});
   }
 
   function keys(print) {
@@ -133,35 +128,51 @@
   }
 
   function pet(print) {
-    ground(print, '#a6acff');
-    const pixels = layer(print, ink, null, 'g', { transform: 'translate(61 20) scale(8)' });
-    shape(pixels, '#716ed4', 'M2 18H28V19H26V20H4V19H2Z');
-    const cat = layer(pixels, ink, 'translateY(-1px)', 'g');
-    shape(cat, ink, 'M4 1H7V2H8V3H9V4H15V3H16V2H17V1H20V6H21V12H20V13H19V14H20V16H23V15H24V11H25V10H28V11H29V16H28V17H27V18H25V19H4V18H3V16H4V14H5V13H4V12H3V6H4Z');
-    shape(cat, gold, 'M5 2H7V3H8V4H9V5H15V4H16V3H17V2H19V7H20V12H18V13H6V12H4V7H5ZM6 14H18V15H19V17H24V16H25V12H28V16H27V17H25V18H5V16H6Z');
-    shape(cat, coral, 'M6 4H7V5H8V6H6ZM18 4H17V5H16V6H18ZM10 5H11V7H10ZM13 5H14V7H13Z');
-    shape(cat, paper, 'M7 11H9V10H15V11H17V13H7ZM9 14H15V18H9ZM5 16H8V18H4V17H5ZM16 16H19V18H16ZM25 11H28V13H25Z');
-    shape(cat, ink, 'M7 8H9V10H7ZM15 8H17V10H15ZM11 10H13V11H11ZM10 11H11V12H10ZM13 11H14V12H13Z');
-    shape(cat, coral, 'M5 10H7V11H5ZM17 10H19V11H17Z');
-    shape(pixels, '#ff514d', 'M23 2H25V3H26V2H28V3H29V5H28V6H27V7H26V8H25V7H24V6H23V5H22V3H23Z', 'translateY(-1.5px)');
-    shape(pixels, paper, 'M-3 8H-2V9H-1V10H-2V11H-3V10H-4V9H-3ZM31 14H32V15H33V16H32V17H31V16H30V15H31Z');
+    print.innerHTML = `
+      <rect width="360" height="200" fill="#a6acff"/>
+      <g transform="translate(61 20) scale(8)" shape-rendering="crispEdges">
+        <path fill="#716ed4" d="M2 18H28V19H26V20H4V19H2Z"/>
+        <g class="hb-tail">
+          <path fill="#242143" d="M18 14h5v-4h1V9h4v1h1v6h-1v1h-1v1h-9Z"/>
+          <path fill="#ffcc54" d="M19 15h5v-4h4v5h-1v1h-8Z"/>
+          <path fill="#fff5d8" d="M24 10h4v2h-4Z"/>
+        </g>
+        <g class="hb-cat">
+          <path fill="#242143" d="M4 1H7V2H8V3H9V4H15V3H16V2H17V1H20V6H21V12H20V13H19V14H20V17H21V18H4V17H3V16H4V14H5V13H4V12H3V6H4Z"/>
+          <path fill="#ffcc54" d="M5 2H7V3H8V4H9V5H15V4H16V3H17V2H19V7H20V12H18V13H6V12H4V7H5ZM6 14H18V15H20V17H5V16H6Z"/>
+          <path fill="#ff7159" d="M6 4H7V5H8V6H6ZM18 4H17V5H16V6H18ZM10 5H11V7H10ZM13 5H14V7H13Z"/>
+          <path fill="#fff5d8" d="M7 11H9V10H15V11H17V13H7ZM9 14H15V18H9ZM5 16H8V18H4V17H5ZM16 16H19V18H16Z"/>
+          <g class="hb-face">
+            <path class="hb-eyes" fill="#242143" d="M7 8H9V10H7ZM15 8H17V10H15Z"/>
+            <path fill="#242143" d="M11 10H13V11H11ZM10 11H11V12H10ZM13 11H14V12H13Z"/>
+            <path fill="#ff7159" d="M5 10H7V11H5ZM17 10H19V11H17Z"/>
+          </g>
+        </g>
+        <path class="hb-heart" fill="#ff514d" d="M23 2H25V3H26V2H28V3H29V5H28V6H27V7H26V8H25V7H24V6H23V5H22V3H23Z"/>
+        <path fill="#fff5d8" d="M-3 8H-2V9H-1V10H-2V11H-3V10H-4V9H-3ZM31 14H32V15H33V16H32V17H31V16H30V15H31Z"/>
+      </g>`;
   }
 
   function campus(print) {
-    ground(print, '#8dc6ff');
-    // Shoreline, survey contours and a single moving map pin.
-    const coast = 'M-40 122C32 201 70 86 160 112S282 177 294 92S368 53 408 20';
-    for (let i = 0; i < 12; i++) {
-      layer(print, i < 3 ? '#8dc6ff' : i === 3 ? paper : i < 8 ? '#83e2b8' : '#b7ee8d',
-        null, 'path', { d: coast + 'V-140H-40Z', transform: 'translate(' + (17-i*5) + ' ' + (62-i*17) + ')',
-          stroke: i < 3 ? '#3f77ba' : '#1a765c', 'stroke-width': 1.6 });
+    print.innerHTML = `
+      <rect width="360" height="200" fill="#8dc6ff"/>
+      <g class="hb-land">
+        <g class="hb-coast"></g>
+        <path class="hb-trail" opacity="0" d="M-10 96C42 111 84 56 114 70S110 128 151 125S200 91 242 106S311 170 345 120S360 86 390 66" pathLength="100" stroke="#242143" fill="none" stroke-dasharray="1 2.3" stroke-linecap="round" stroke-width="3.5"/>
+      </g>
+      <ellipse cx="180" cy="135" rx="18" ry="4.2" fill="#242143"/>
+      <g class="hb-pin">
+        <path d="M180 135C161 112 137 94 137 67a43 43 0 1 1 86 0c0 27-24 45-43 68Z" fill="#ff7159" stroke="#242143" stroke-width="2"/>
+        <circle cx="180" cy="67" r="17" fill="#fff5d8"/><circle cx="180" cy="67" r="11" fill="#242143"/>
+      </g>`;
+
+    const coast = print.querySelector('.hb-coast');
+    const d='M-100 75C30 230 69 73 160 112S282 177 294 92S369 57 466 -24V-241H-100Z';
+    for (let i=0;i<15;i++) {
+      const fill=i<5?'#8dc6ff':i===5?paper:i<10?'#83e2b8':'#b7ee8d';
+      layer(coast,fill,null,'path',{d,transform:'translate('+(23-i*4)+' '+(93-i*17)+')',
+        stroke:i<5?'#3f77ba':'#1a765c','stroke-width':1.7});
     }
-    layer(print, ink, null, 'ellipse', { cx: 180, cy: 119, rx: 19, ry: 4 });
-    const pin = layer(print, coral, 'translateY(-9px)', 'g');
-    const marker = layer(pin, coral, null, 'g', { transform: 'translate(18 -8) scale(.9)' });
-    layer(marker, coral, null, 'path', { d: 'M180 141C174 131 136 98 136 72A44 44 0 1 1 224 72C224 98 186 131 180 141Z', stroke: ink, 'stroke-width': 2 });
-    circle(marker, paper, 180, 72, 17);
-    circle(marker, ink, 180, 72, 11);
   }
 
   function story(print) {
@@ -203,5 +214,16 @@
   }
 
   const sketchArt = { sf2, keys, pet, campus, story, knowledge };
-  for (const print of document.querySelectorAll('.sketch-print')) sketchArt[print.dataset.sketch]?.(print);
+  // Reuse the finished SVG for the loop's other copies.
+  const cache = new Map();
+  for (const print of document.querySelectorAll('.sketch-print')) {
+    const key = print.dataset.sketch;
+    if (!Object.hasOwn(sketchArt, key)) continue;
+    if (cache.has(key)) {
+      print.append(...Array.from(cache.get(key).children, el => el.cloneNode(true)));
+      continue;
+    }
+    sketchArt[key](print);
+    cache.set(key, print);
+  }
 })();

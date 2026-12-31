@@ -17,6 +17,8 @@ Open the [English](http://127.0.0.1:4173/) or [Chinese](http://127.0.0.1:4173/zh
 - `docs/index.html` and `docs/zh/index.html` hold each language’s content and search metadata. Keep shared asset versions in sync.
 - `docs/assets/site.css` holds the layout and styles.
 - `docs/assets/site.js` manages the welcome sequence, navigation, theme and scroll interactions.
+- **Reading tools** in `docs/assets/reading.js` and `docs/assets/reading.css` add the page index, the gallery/list switch, figure viewer and reading position on a language change.
+- `docs/assets/cover-motion.js` adds optional pointer and keyboard interactions for the artwork.
 - `docs/assets/particles.js` draws the interactive cover and the network behind the text.
 - `docs/assets/prints.js` builds the project illustrations from SVG paths.
 - `docs/assets/fonts/` contains the local Google Sans Flex Latin subset and its license.
@@ -28,6 +30,10 @@ Open the [English](http://127.0.0.1:4173/) or [Chinese](http://127.0.0.1:4173/zh
 Each entry can omit `.entry-identities` or contain any number of `.entry-identity` items. In a project the group goes between `.project-copy` and `.project-details`. In an experience it goes inside `.work-heading`.
 
 Use an `a` for a public link or a `span` for a plain label or mark. Both accept text, an image, or both. Give icon-only links an accessible name. A single project link sits beside the disclosure. Multiple links use their own wrapping row. The optional `.project-marks` on the illustration can also contain several marks. Links stay outside the illustration because the illustration opens the details.
+
+## Code Sketches
+
+Add each sketch once in the list on both language pages. Use the same order and `data-sketch` value in each language. The gallery copies, compact list, index tiles and fixed phone caption come from those entries. Draw the cover in `prints.js` and optionally register a renderer in `cover-motion.js`. The gallery and index also work with static covers.
 
 ## Assets
 

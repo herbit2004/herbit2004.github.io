@@ -12,6 +12,9 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = { x: -1000, y: -1000 };
   const turn = Math.PI * 2;
+  let compact = false, obscured = false;
+  let lastInkRect = null, pendingResize = 0;
+  let lastWebOffset = -1, lastWebTheme, dirtyWeb = true;
   const weights = [1, 0, 0];
   const palettes = {
     dark: ['#86a4ff', '#ff806b', '#ffcd56', '#65d8ac'],
@@ -33,6 +36,8 @@
     const rank = i * 53 % 144;
     return {
       i, rank, band: Math.floor(i / 36),
+      baseSin: Math.sin(turn*i/144), baseCos: Math.cos(turn*i/144),
+      phaseDelay: .04*(1 + Math.sin(3*turn*i/144)),
       u: (.5 + .754877666 * rank + .026 * Math.sin(39 * rank)) % 1,
       v: (.5 + .569840291 * rank + .028 * Math.cos(17 * rank)) % 1,
     };
@@ -54,7 +59,7 @@
 
   // A shared parameter keeps the surfaces continuous even when a new choice
   // interrupts a morph. Depth orders overlapping slices, never their shading.
-  function shapePath() {
+  function shapePath(needTangent) {
     const [a, b, c] = weights;
     const rotation = -.26 + .115 * Math.sin(elapsed * .34) + hoverX * .32 +
       b * .44 * Math.sin(elapsed * .19);
@@ -62,21 +67,30 @@
     const cr = Math.cos(rotation), sr = Math.sin(rotation);
     const ct = Math.cos(tilt), st = Math.sin(tilt);
     const unit = size / 7.65;
-    const phase = elapsed * .036;
+    // Rotate the precomputed unit circle once per frame. Double-angle
+    // identities give the same 2nd, 3rd and 5th harmonics for all three shapes.
+    const phase = elapsed * .036 * turn;
+    const cosPhase = Math.cos(phase), sinPhase = Math.sin(phase);
+    const rCos = Math.cos(elapsed * .56), rSin = Math.sin(elapsed * .56);
+    const aCos = Math.cos(elapsed * .29), aSin = Math.sin(elapsed * .29);
     for (const p of slices) {
-      const t = (p.i / slices.length - phase) * turn;
-      const s = Math.sin(t), k = Math.cos(t);
-      const radius = 2.36 + .59 * Math.cos(5 * t);
-      const x = a * (s + 2 * Math.sin(2 * t)) + b * radius * s + c * 3.12 * s;
-      const y = a * (k - 2 * Math.cos(2 * t) + .4) - b * radius * k + c * 1.66 * Math.sin(2 * t);
-      const z = -a * Math.sin(3 * t) + b * Math.sin(5 * t) * .36 + c * k;
+      const s = p.baseSin * cosPhase - p.baseCos * sinPhase;
+      const k = p.baseCos * cosPhase + p.baseSin * sinPhase;
+      const s2 = 2*s*k, k2 = 2*k*k-1;
+      const s3 = s2*k + k2*s, k3 = k2*k - s2*s;
+      const k5 = k3*k2-s3*s2, s5 = s3*k2+k3*s2;
+      const radius = 2.36 + .59 * k5;
+      const x = a * (s + 2*s2) + b * radius * s + c * 3.12 * s;
+      const y = a * (k - 2*k2 + .4) - b * radius * k + c * 1.66 * s2;
+      const z = -a * s3 + b * s5 * .36 + c * k;
       const v = y * ct + z * st;
       p.x = centerX + unit * (x * cr - v * sr);
       p.y = centerY + unit * (v * cr + x * sr);
       p.z = z * ct - y * st;
-      p.radius = unit * (.68 + .1 * Math.cos(3 * t + elapsed * .56) + .082 * z - .07 * b);
-      p.ratio = .53 + .245 * Math.cos(t * 3 - elapsed * .29) + .05 * hoverX;
+      p.radius = unit * (.68 + .1 * (k3*rCos-s3*rSin) + .082 * z - .07 * b);
+      p.ratio = .53 + .245 * (k3*aCos+s3*aSin) + .05 * hoverX;
     }
+    if (!needTangent) return;
     for (const p of slices) {
       const next = slices[(p.i + 1) % slices.length];
       const prev = slices[(p.i + slices.length - 1) % slices.length];
@@ -167,16 +181,33 @@
   const hero = welcome.querySelector('.hero');
   const mask = document.createElement('canvas');
   const brush = mask.getContext('2d');
-  const cell = 5;
+  let cell = 5;
   const maskStrength = .75;
   let maskLeft = 0, maskDirty = true;
 
+  let maskTimeout = 0, maskJob = 0, maskReady = false;
   function invalidateMask() {
     maskDirty = true;
-    schedule();
+    if (maskJob) { window.cancelIdleCallback?.(maskJob); maskJob = 0; }
+    clearTimeout(maskTimeout);
+    if (!compact) { schedule(); return; }
+    // Do not rasterise the whole page mask while an accordion is changing
+    // its layout. Keep the previous one while the new geometry settles.
+    const prepare = () => {
+      maskJob = 0;
+      if (!maskDirty || !compact || !width || document.hidden) return;
+      measureCopy();
+      dirtyWeb = true;
+      schedule();
+    };
+    maskTimeout = setTimeout(() => {
+      if ('requestIdleCallback' in window) maskJob = requestIdleCallback(prepare,{timeout:260});
+      else prepare();
+    }, maskReady ? 105 : 18);
   }
 
   function measureCopy() {
+    cell = compact ? 7 : 5;
     // Keep a long, soft falloff around text even in a narrow viewport.
     const feather = Math.round(Math.max(60, Math.min(88, width * .065)));
     const release = Number(welcome.style.getPropertyValue('--release-at'));
@@ -189,7 +220,7 @@
     for (const element of main.querySelectorAll(
       'h1,h2,h3,.profile-links,.introduction,.timeline-meta,.education-copy,.timeline-identity,' +
       '.entry > p,.entry-link,.project-copy > p,.work-heading > p,.work-copy > *,.entry-identity,' +
-      '.sketch-list,.sketch-controls,summary,details[open] .publication-abstract,details[open] .project-modules > div'
+      '.sketch-list,.sketch-reader,.ui-compact,.sketch-controls,summary,details[open] .publication-abstract,details[open] .project-modules > div'
     )) {
       if (!element.offsetWidth || !element.offsetHeight) continue;
       // Use the resting layout, independent of entrance transforms.
@@ -218,6 +249,7 @@
     }
     brush.putImageData(image, 0, 0);
     maskDirty = false;
+    maskReady = true;
   }
 
   // Match the heading colour without moving the network. The cover
@@ -367,7 +399,7 @@
     copyPresence = still ? copyTarget : mix(copyPresence, copyTarget, 1 - Math.exp(-delta * fade));
     const reading = copyPresence * (1 - smooth((progress - .46) / .32));
     const ribbonOpacity = mix(1, .15 + .51 * smooth((progress - .1) / .3), reading);
-    if (onCover) shapePath();
+    if (onCover) shapePath(progress < .28);
     if (progress > 0) moveField(delta, still);
     const round = smooth((progress - .065) / .215);
     const network = smooth((progress - .8) / .18);
@@ -382,7 +414,26 @@
     const spread = smooth((opening - .045) / .67);
     const sx = width * .96 / Math.max(1, size);
     const sy = height / Math.max(1, size);
-    const layers = onCover ? orderedSlices.sort((a, b) => a.z - b.z) : slices;
+    // With the outline gone, every slice is a small separated circle.
+    // Avoid sorting the same 144 depths at the dispersed end.
+    if (onCover && (!compact || progress < .44)) orderedSlices.sort((a, b) => a.z - b.z);
+    const layers = onCover ? orderedSlices : slices;
+    const singleAlpha = mix(1,.18,smooth((progress-.12)/.4));
+    const settle = smooth((progress-.58)/.23);
+    if (network && compact) {
+      // Clear all junctions in one composite operation.
+      context.globalCompositeOperation = 'destination-out';
+      context.globalAlpha = network;
+      context.beginPath();
+      for (const point of field) {
+        const r = radius * (1 + (.68 + .8 * style.research + .36 * style.experience) *
+          point.ring * network + .4 * point.energy);
+        context.moveTo(point.x + r, point.y);
+        context.arc(point.x,point.y,r,0,turn);
+      }
+      context.fill();
+      context.globalCompositeOperation = 'source-over';
+    }
     for (const p of layers) {
       const dest = p.destination;
       if (!onCover && !dest) continue;
@@ -391,15 +442,15 @@
       let r = radius;
       let alpha = .18;
       if (onCover) {
-        const delay = .04 * (1 + Math.sin(3 * turn * p.i / slices.length));
+        const delay = p.phaseDelay;
         const separate = smooth((progress - delay * .72) / .36);
         const release = smooth((progress - .16 - delay) / .59);
         x = mix(p.x + expand * (width / 2 - centerX + (p.x - centerX) * (sx - 1)), x, release);
         y = mix(p.y + expand * (height / 2 - centerY + (p.y - centerY) * (sy - 1)), y, release);
         r = mix(p.radius, r, separate) * (dest ? 1 : 1 - release);
-        alpha = mix(1, .18, smooth((progress - .12) / .4));
+        alpha = singleAlpha;
       }
-      if (dest) alpha = mix(alpha, .065 + .84 * dest.energy, smooth((progress - .58) / .23));
+      if (dest) alpha = mix(alpha, .065 + .84 * dest.energy, settle);
       // Open four seeds into their respective ribbons. The same points
       // continue along the scroll path if the visitor moves immediately.
       let rounding = round;
@@ -422,12 +473,14 @@
         r *= 1 + (.68 + .8 * style.research + .36 * style.experience) * junction +
           .4 * dest.energy;
         // Knock the wire out of the centre of each port or milestone.
-        context.globalAlpha = network;
-        context.globalCompositeOperation = 'destination-out';
-        context.beginPath();
-        context.arc(x, y, r, 0, turn);
-        context.fill();
-        context.globalCompositeOperation = 'source-over';
+        if (!compact) {
+          context.globalAlpha = network;
+          context.globalCompositeOperation = 'destination-out';
+          context.beginPath();
+          context.arc(x, y, r, 0, turn);
+          context.fill();
+          context.globalCompositeOperation = 'source-over';
+        }
       }
       context.globalAlpha = Math.min(1, alpha);
       context.beginPath();
@@ -454,8 +507,8 @@
     }
     // Fade the finished drawing once so even a line crossing several
     // paragraphs stays sharp and continuous.
-    if (copyPresence > .001) {
-      if (maskDirty) measureCopy();
+    if (copyPresence > .001 && (!compact || maskReady)) {
+      if (maskDirty && !compact) measureCopy();
       context.globalCompositeOperation = 'destination-out';
       context.globalAlpha = maskStrength * copyPresence;
       context.drawImage(mask, 0, offset / cell, mask.width, height / cell,
@@ -477,20 +530,37 @@
   function resize() {
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const scale = Math.min(devicePixelRatio || 1, 2);
-    width = bounds.width;
-    height = bounds.height;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    const phone = bounds.width <= 780;
+    const scale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+    const nextW = Math.round(bounds.width * scale), nextH = Math.round(bounds.height * scale);
+    if (width === bounds.width && height === bounds.height && compact === phone &&
+        canvas.width === nextW && canvas.height === nextH) return;
+    width = bounds.width; height = bounds.height; compact = phone;
+    dirtyWeb = true; lastInkRect = null; maskReady = false;
+    if (canvas.width !== nextW) canvas.width = nextW;
+    if (canvas.height !== nextH) canvas.height = nextH;
+    context.setTransform(nextW/width, 0, 0, nextH/height, 0, 0);
     makeField();
     measureArt();
+    schedule();
+  }
+  function scheduleResize() {
+    if (!pendingResize) pendingResize = requestAnimationFrame(() => {
+      pendingResize = 0; resize();
+    });
   }
 
   function draw(now) {
     frame = 0;
     const target = Number(welcome.style.getPropertyValue('--welcome-progress') || 0);
     const still = paused || reduced.matches;
+    // Only idle, fully dispersed dots may refresh at a lower cadence.
+    // A gesture, theme change or a moving cover always gets the next frame.
+    const ink = root.dataset.theme;
+    if (compact && !dirtyWeb && !still && artProgress === 1 && target === 1 &&
+        lastWebOffset === offset && lastWebTheme === ink && pointer.y <= headerHeight &&
+        lastFrame && now-lastFrame < 31) { schedule();return; }
+    dirtyWeb = false; lastWebTheme = ink; lastWebOffset = offset;
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .065) : 1 / 60;
     lastFrame = now;
     const running = !still && welcome.dataset.opening !== 'pending';
@@ -512,13 +582,21 @@
     for (let i = 0; i < weights.length; i++) {
       weights[i] += (Number(i === selected) - weights[i]) * follow;
     }
-    context.clearRect(0, 0, width, height);
+    if (lastInkRect) context.clearRect(lastInkRect.x,lastInkRect.y,lastInkRect.side,lastInkRect.side);
+    else context.clearRect(0,0,width,height);
+    if (compact && artProgress === 0 && copyPresence <= .001) {
+      const margin = Math.ceil(.61*size+3);
+      if (!lastInkRect) lastInkRect = {};
+      lastInkRect.x = Math.floor(centerX)-margin;
+      lastInkRect.y = Math.floor(centerY)-margin;
+      lastInkRect.side = 2*margin+2;
+    } else lastInkRect = null;
     drawArtwork(artProgress, target, delta, still);
     if (!still) schedule();
   }
 
   function schedule() {
-    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+    if (!frame && !document.hidden && !obscured) frame = requestAnimationFrame(draw);
   }
   function stop() {
     cancelAnimationFrame(frame);
@@ -542,7 +620,7 @@
     pause.setAttribute('aria-pressed', String(paused));
     motionChanged();
   });
-  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('resize', scheduleResize, { passive: true });
   welcome.addEventListener('artlayout', measureArt);
   welcome.addEventListener('artprogress', event => {
     offset = event.detail.offset;
@@ -553,14 +631,21 @@
     schedule();
   });
   if ('ResizeObserver' in window) new ResizeObserver(invalidateMask).observe(main);
-  document.addEventListener('toggle', invalidateMask, true);
+  document.addEventListener('toggle', event => {
+    if (event.target.matches('details')) invalidateMask();
+    if (event.target.matches('dialog')) {
+      obscured = Boolean(document.querySelector('dialog[open]'));
+      if (obscured) stop();
+      else { if (maskDirty) invalidateMask(); schedule(); }
+    }
+  }, true);
   welcome.addEventListener('artpointer', ({ detail }) => {
     pointer.x = detail?.x ?? -1000;
     pointer.y = detail?.y ?? -1000;
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
-    else schedule();
+    else { if (maskDirty) invalidateMask(); schedule(); }
   });
   reduced.addEventListener('change', motionChanged);
   new MutationObserver(schedule).observe(root, { attributeFilter: ['data-theme'] });

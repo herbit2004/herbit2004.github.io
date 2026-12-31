@@ -1,0 +1,870 @@
+/* Page index, gallery and publication reader */
+.ui-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.ui-index-btn,
+.ui-back,
+.ui-index-label,
+.ui-sub,
+.ui-chapter,
+.ui-figure-tools,
+.ui-top,
+.ui-view,
+.ui-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+}
+.ui-index-btn {
+  --hover-scale: 1.1;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.ui-index-btn .ui-icon {
+  width: 1.28rem;
+  height: 1.28rem;
+  stroke-width: 1.85;
+}
+.ui-index-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ink);
+  scale: 0;
+}
+.ui-index-btn:is(:hover, :focus-visible) {
+  color: var(--paper);
+}
+.ui-index-btn:is(:hover, :focus-visible)::before {
+  scale: 1;
+}
+:is(.ui-back, .ui-view, .ui-circle, .ui-out):is(:hover, :focus-visible) {
+  color: var(--leaf);
+}
+:root.reading-still .site-ambience {
+  opacity: 0.57;
+}
+.ui-list-mode .ui-view {
+  margin-inline-start: auto;
+}
+.ui-view {
+  flex: none;
+  width: 2.45rem;
+  height: 2.65rem;
+}
+.ui-view svg {
+  width: 1.48rem;
+  height: 1.48rem;
+}
+
+.ui-list-mode .sketch-controls {
+  display: none;
+}
+.ui-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.8;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ui-small-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 2vw, 2rem);
+}
+.ui-small-link {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: clamp(6rem, 10vw, 9.4rem) minmax(0, 1fr) auto;
+  gap: clamp(1rem, 2.4vw, 2.35rem);
+  padding: 0.68rem 0;
+}
+.ui-small-title {
+  font-size: clamp(1.25rem, 2vw, 1.85rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 565;
+}
+.ui-out {
+  width: 2.625rem;
+  height: 2.625rem;
+  flex: none;
+  text-decoration: none;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  font-size: 1.7rem;
+}
+.ui-small-link:is(:hover, :focus-visible) .ui-small-title {
+  color: var(--leaf);
+}
+.sketch-print * {
+  pointer-events: none;
+}
+
+/* An editorial index. The labels and the art both come from the full page. */
+:root.ui-in-dialog {
+  overflow: hidden;
+}
+:root.ui-in-dialog body > .pointer-lens {
+  display: none !important;
+}
+:root.has-lens .ui-viewer,
+:root.has-lens .ui-viewer * {
+  cursor: auto !important;
+}
+:root.has-lens .ui-viewer :is(a, button),
+:root.has-lens .ui-viewer :is(a, button) * {
+  cursor: pointer !important;
+}
+.ui-modal {
+  --accent: var(--leaf);
+  margin: 0;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  overscroll-behavior: contain;
+  text-align: left;
+  font: inherit;
+}
+.ui-modal::backdrop {
+  background: var(--paper);
+}
+.ui-inner {
+  width: min(88%, 77rem);
+  margin-inline: auto;
+  padding-bottom: 5rem;
+}
+.ui-top {
+  justify-content: space-between;
+  padding-block: clamp(1.25rem, 4vh, 3.4rem) clamp(2rem, 6.5vh, 5.25rem);
+}
+.ui-index-label {
+  color: var(--ink);
+  --hover-scale: 1.035;
+  min-height: 2.625rem;
+}
+.ui-index-label .wordmark {
+  display: inline-block;
+}
+.ui-index-label:hover .wordmark {
+  font-variation-settings: 'wdth' 119;
+}
+.ui-index-label:hover .wordmark::after {
+  translate: 0.085em -0.65em;
+}
+.ui-row,
+.ui-small-link {
+  --hover-scale: 1.012;
+  transform-origin: left center;
+}
+.ui-tile {
+  --hover-scale: 1;
+}
+.ui-index :is(.ui-chapter, .ui-sub) {
+  transform-origin: left center;
+}
+.ui-positioning .entry-details::details-content {
+  transition: none !important;
+}
+.ui-back {
+  font-weight: 550;
+  min-height: 2.625rem;
+}
+.ui-back svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+.ui-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+  align-items: start;
+  gap: clamp(2rem, 6vh, 4.6rem) clamp(3rem, 7vw, 7.4rem);
+}
+.ui-group {
+  min-width: 0;
+}
+.ui-research {
+  --accent: var(--iris);
+}
+.ui-projects {
+  grid-column: 2;
+  grid-row: 1/3;
+  --accent: var(--leaf);
+}
+.ui-experience {
+  --accent: var(--sun);
+}
+.ui-chapter {
+  gap: 0.35em;
+  font-weight: 600;
+  font-size: clamp(2.1rem, 3.45vw, 3.1rem);
+  letter-spacing: -0.04em;
+  line-height: 1.09;
+  margin-bottom: 0.9rem;
+  text-align: left;
+}
+.ui-chapter .section-mark {
+  height: 0.87em;
+  width: 0.87em;
+}
+.ui-row {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1.25rem;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.38rem;
+  padding: 0.75rem 0;
+  line-height: 1.23;
+}
+.ui-row .ui-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted);
+}
+.ui-row-title {
+  font-size: clamp(1.13rem, 1.55vw, 1.375rem);
+  font-weight: 525;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.ui-date {
+  color: var(--muted);
+  font-size: 0.87rem;
+  font-weight: 465;
+  line-height: 1.32;
+}
+.ui-research .ui-row {
+  grid-template-columns: 1fr 1.25rem;
+  padding-bottom: 0.95rem;
+}
+.ui-research .ui-row .ui-icon {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.ui-row:is(:hover, :focus-visible) :is(.ui-row-title, .ui-icon),
+.ui-chapter:is(:hover, :focus-visible),
+.ui-sub:is(:hover, :focus-visible),
+.ui-tile:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.ui-row:is(:hover, :focus-visible) .ui-icon {
+  translate: 4px;
+}
+.ui-sub {
+  gap: 0.52em;
+  justify-content: flex-start;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+  line-height: 1.35;
+  margin: 1.75rem 0 1.2rem;
+  font-weight: 545;
+}
+.ui-sub .ui-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.ui-mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+.ui-tile {
+  text-align: left;
+  align-self: start;
+  font-weight: 530;
+  font-size: 0.93rem;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+.ui-tile span {
+  display: block;
+  margin-top: 0.55rem;
+  text-wrap: pretty;
+}
+.ui-tile:is(:hover, :focus-visible) .ui-thumb,
+.ui-small-link:is(:hover, :focus-visible) .ui-thumb {
+  transform: translateY(-3px) scale(1.028);
+}
+.ui-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.ui-figure-tools {
+  padding: 1rem clamp(1rem, 4vw, 4rem);
+  gap: 0.6rem;
+}
+.ui-figure-title {
+  flex: 1;
+  text-wrap: pretty;
+  font-size: clamp(1.05rem, 1.45vw, 1.55rem);
+  line-height: 1.21;
+  font-weight: 565;
+  letter-spacing: -0.015em;
+}
+.ui-circle {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+.ui-circle .ui-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.ui-plane {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ui-mat {
+  width: 100%;
+  height: 100%;
+  padding: 0 4vw 4vw;
+  display: grid;
+  place-items: center;
+}
+.ui-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+}
+.ui-zoom .ui-mat {
+  width: max-content;
+  min-width: 100%;
+  height: max-content;
+  min-height: 100%;
+  padding: 1rem;
+}
+.ui-zoom .ui-image {
+  width: max(190vw, 95rem);
+  max-width: none;
+  max-height: none;
+  height: auto;
+}
+:root.has-lens .ui-modal .ui-image,
+.ui-image {
+  cursor: zoom-in !important;
+}
+:root.has-lens .ui-modal.ui-zoom .ui-image,
+.ui-zoom .ui-image {
+  cursor: zoom-out !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-ambience {
+    transition: opacity 0.64s ease;
+  }
+  .ui-thumb,
+  .ui-row .ui-icon,
+  .ui-index-btn .ui-icon,
+  .ui-back svg {
+    transition:
+      transform 0.4s var(--smooth),
+      translate 0.4s var(--smooth),
+      color 0.22s;
+  }
+  .ui-back:hover svg {
+    transform: translateX(-4px);
+  }
+  .ui-index-btn:is(:hover, :focus-visible) .ui-icon {
+    transform: rotate(90deg);
+  }
+  .ui-index-btn::before {
+    transition: scale 0.38s cubic-bezier(0.2, 0.84, 0.14, 1.18);
+  }
+  .ui-index-label .wordmark::after {
+    transition: translate 0.5s cubic-bezier(0.3, 0.08, 0.15, 1.09);
+  }
+  .ui-index .ui-chapter .section-mark {
+    transition:
+      rotate 0.55s var(--smooth),
+      transform 0.45s var(--smooth);
+  }
+  .ui-research .ui-chapter:hover .section-mark {
+    rotate: 60deg;
+  }
+  .ui-projects .ui-chapter path {
+    transition: translate 0.42s var(--smooth);
+  }
+  .ui-projects .ui-chapter:hover path:first-child {
+    translate: 0 -4px;
+  }
+  .ui-projects .ui-chapter:hover path:last-child {
+    translate: 0 4px;
+  }
+  .ui-experience .ui-chapter:hover .section-mark {
+    rotate: 180deg;
+  }
+  .ui-index button:active {
+    transform: scale(0.975);
+  }
+  .ui-index button {
+    transition:
+      scale 0.34s var(--smooth),
+      transform 0.16s var(--smooth),
+      color 0.2s;
+  }
+  :root.ui-shifting::view-transition-group(*) {
+    animation-duration: 0.49s;
+    animation-timing-function: cubic-bezier(0.22, 0.72, 0.16, 1);
+  }
+  :root.ui-shifting::view-transition-old(root) {
+    animation: ui-away 0.24s ease both;
+  }
+  :root.ui-shifting::view-transition-new(root) {
+    animation: ui-away 0.32s ease reverse both;
+  }
+  @keyframes ui-away {
+    to {
+      opacity: 0;
+    }
+  }
+  :root.ui-shifting .entry-details::details-content {
+    transition: none !important;
+  }
+}
+@media (max-width: 970px) {
+  .ui-index-btn .ui-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .ui-index-btn {
+    justify-content: center;
+    width: 2.2rem;
+    padding: 0;
+  }
+  .ui-grid {
+    gap: 2.6rem;
+  }
+}
+@media (max-width: 860px) {
+  .ui-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .ui-group {
+    width: 100%;
+  }
+  .ui-top {
+    padding-block: 1.5rem 2.25rem;
+  }
+  .ui-chapter {
+    margin-bottom: 0.6rem;
+  }
+  .ui-row-title {
+    font-size: 1.2rem;
+  }
+  .ui-sub {
+    margin-top: 1.5rem;
+  }
+}
+@media (max-width: 780px) {
+  .ui-small-link {
+    grid-template-columns: 5.8rem minmax(0, 1fr);
+    gap: 0.22rem 0.85rem;
+  }
+  .ui-small-title {
+    font-size: 1.1rem;
+    align-self: end;
+  }
+  .ui-small-link .ui-date {
+    grid-column: 2;
+    align-self: start;
+    font-size: 0.76rem;
+  }
+  .ui-small-link .ui-thumb {
+    grid-row: 1/3;
+  }
+  .ui-inner {
+    width: 90%;
+  }
+}
+@media (max-width: 600px) {
+  .ui-index-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+  .ui-back {
+    font-size: 0.9rem;
+  }
+  .ui-index-label {
+    gap: 0.75rem;
+    font-size: 0.95rem;
+  }
+  .ui-chapter {
+    font-size: 1.95rem;
+  }
+  .ui-row {
+    grid-template-columns: 1fr 1.25rem;
+    gap: 0.24rem 0.6rem;
+  }
+  .ui-row .ui-icon {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .ui-row-title {
+    font-size: 1.1rem;
+  }
+  .ui-row .ui-date {
+    grid-column: 1;
+  }
+  .ui-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.8rem;
+  }
+  .ui-figure-title {
+    min-width: 0;
+    font-size: 1rem;
+    margin-right: 0.4rem;
+    overflow-wrap: anywhere;
+  }
+  .ui-circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    outline-offset: -1px;
+  }
+  .ui-figure-tools {
+    gap: 0.25rem;
+  }
+  .sketch-heading {
+    gap: 0.28rem;
+  }
+  .sketch-controls button,
+  .ui-view {
+    width: clamp(2.3rem, 8.85vw, 2.625rem);
+  }
+}
+@media (max-width: 365px) {
+  .sketch-controls button,
+  .ui-view {
+    width: 2.04rem;
+  }
+  .ui-small-row {
+    gap: 0.58rem;
+  }
+  .ui-small-link {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+}
+@media print {
+  .ui-modal,
+  .ui-index-btn,
+  .ui-view {
+    display: none !important;
+  }
+}
+
+.publication-thumbnail--ekphrasis::before {
+  translate: calc(-24% - var(--ui-orbit, 0%)) 0;
+}
+.publication-thumbnail--ekphrasis::after {
+  translate: calc(24% - var(--ui-orbit, 0%)) 0;
+}
+.ui-tile svg,
+.ui-thumb * {
+  pointer-events: none;
+}
+.ui-small-link .ui-thumb {
+  transform-origin: left center;
+}
+.ui-index-label .wordmark {
+  position: relative;
+}
+.ui-index .pointer-lens {
+  z-index: 10;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .publication-thumbnail--flowsight:hover img {
+    scale: 1.14;
+  }
+}
+
+/* Measure the stable viewport on browsers that retract the URL bar. */
+.stable-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100svh;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sketch-one-up .sketch-list .sketch-caption {
+  display: none;
+}
+.sketch-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  overflow-anchor: none;
+}
+.ui-list-mode .sketch-reader {
+  display: none;
+}
+.sketch-reader .sketch-page {
+  grid-area: 1/1;
+  min-width: 0;
+  align-self: start;
+  pointer-events: auto;
+}
+.sketch-reader .sketch-page[inert] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.sketch-reader .sketch-meta {
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.sketch-reader .sketch-meta > span {
+  white-space: nowrap;
+}
+.sketch-reader h4 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sketch-reader p {
+  text-wrap: pretty;
+}
+:is(.project-copy, .work-heading, .work-copy, .entry-meta, .entry-identity, .sketches, .sketch-caption) {
+  min-width: 0;
+}
+:is(.publication-entry h3, .work-heading h3, .entry-role, .project-copy h3, .education-copy h3) {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:is(.work-copy, .project-copy, .introduction, .publication-entry, .entry-details) p {
+  text-wrap: pretty;
+}
+@media (max-width: 780px) {
+  .site-ambience {
+    height: 100lvh;
+    inset-block-end: auto;
+  }
+  /* The margins are measured to the visible strokes of the h and sun.
+     The links in the middle own any horizontal overflow. */
+  .header-bar {
+    --nav-edge: clamp(1.02rem, 3.3vw, 1.35rem);
+    --nav-space: clamp(0.82rem, 2.6vw, 1.25rem);
+    --capsule-max: 100%;
+    --capsule-padding: 0px;
+    width: calc(100% - 1.35rem);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: var(--nav-edge) calc(var(--nav-edge) - 0.65rem);
+    column-gap: var(--nav-space);
+  }
+  .header-controls {
+    gap: 0.27rem;
+    transform: none;
+    flex: none;
+  }
+  .home-link {
+    translate: none;
+  }
+  .site-index {
+    width: max-content;
+    max-width: 100%;
+    justify-self: center;
+  }
+  .site-links {
+    gap: 1.35rem;
+    min-width: 0;
+    overflow-x: auto;
+    padding-inline: 0.44rem;
+    scroll-padding-inline: 0.7rem;
+    overscroll-behavior-inline: contain;
+    justify-content: safe center;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  .site-links:lang(zh) {
+    gap: 1.55rem;
+  }
+  .site-links a {
+    min-height: 2.7rem;
+    white-space: nowrap;
+    flex: none;
+    font-size: 0.95rem;
+  }
+  .site-links[data-before] {
+    --hide-left: 0.44rem;
+  }
+  .site-links[data-after] {
+    --hide-right: 0.44rem;
+  }
+  .header-bar :is(.ui-index-btn, .theme-toggle) {
+    width: 2.44rem;
+    height: 2.44rem;
+    flex: none;
+  }
+  .locale-switch {
+    gap: 0.19rem;
+    min-height: 2.44rem;
+    align-content: center;
+    margin-right: 0.12rem;
+  }
+  .locale-current {
+    font-size: 0.91rem;
+  }
+  :is(.locale-divider, .locale-alternate) {
+    font-size: 0.73rem;
+  }
+  .locale-switch {
+    align-items: baseline;
+    padding: 0.755rem 0;
+  }
+  .header-bar::before {
+    --capsule-filter: blur(17px) contrast(calc(1 - var(--tone))) brightness(calc(1 + var(--exposure)));
+    opacity: var(--header-fold);
+  }
+  :is(.ui-small-title, .ui-tile, .ui-row-title) {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  :is(.entry-meta, .sketch-meta, .ui-date) time {
+    white-space: nowrap;
+  }
+  .work-heading h3 a {
+    overflow-wrap: anywhere;
+  }
+  .project-modules > div {
+    min-width: 0;
+  }
+  .publication-entry .entry-byline {
+    line-height: 1.58;
+  }
+}
+@media (max-width: 540px) {
+  .header-bar {
+    --nav-edge: 1.02rem;
+    width: calc(100% - 1.25rem);
+    padding-inline: calc(var(--nav-edge) - 0.42rem) calc(var(--nav-edge) - 0.64rem);
+  }
+  .home-link {
+    width: 2.25rem;
+    display: grid;
+    place-items: center;
+  }
+  .header-controls {
+    gap: 0.22rem;
+  }
+  .sketch-heading h3 {
+    font-size: clamp(1.18rem, 5.55vw, 1.55rem);
+    line-height: 1.18;
+  }
+  :is(.ui-compact, .sketch-reader) {
+    isolation: isolate;
+  }
+  .sketch-reader .sketch-meta {
+    font-size: 0.86rem;
+    line-height: 1.4;
+    margin: 1rem 0 0.55rem;
+  }
+  .sketch-reader h4 {
+    font-size: clamp(1.34rem, 6vw, 1.58rem);
+    line-height: 1.16;
+    margin-bottom: 0.63rem;
+  }
+  .sketch-reader p {
+    font-size: 1rem;
+    line-height: 1.58;
+  }
+  .sketch-reader p:lang(zh) {
+    line-height: 1.78;
+  }
+  .education-timeline .timeline-row {
+    --identity-width: 3.35rem;
+    --timeline-gap: 0.65rem;
+  }
+  .education-copy,
+  .project-copy .entry-role:lang(zh) {
+    text-wrap: balance;
+  }
+  .project-copy .entry-role:lang(en) {
+    text-wrap: pretty;
+  }
+  .project-copy .entry-role:lang(zh) {
+    word-break: keep-all;
+  }
+  .work-copy .experience-notes {
+    text-wrap: pretty;
+  }
+  .work-entry .entry-role {
+    line-height: 1.5;
+  }
+  .ui-top {
+    padding-bottom: 1.7rem;
+  }
+  .ui-back {
+    min-height: 2.75rem;
+  }
+}
+@media (max-width: 365px) {
+  .header-bar {
+    --nav-space: 0.68rem;
+  }
+  .site-links {
+    padding-inline: 0.28rem;
+  }
+  /* Give one full label the centre when even two short ones would clip. */
+  .site-links:lang(en) {
+    scroll-snap-type: x proximity;
+  }
+  .site-links:lang(en) a {
+    min-width: 100%;
+    justify-content: center;
+    scroll-snap-align: center;
+  }
+  .sketch-heading h3 {
+    font-size: 1.14rem;
+  }
+}
+@media (max-width: 345px) {
+  .header-bar :is(.ui-index-btn, .theme-toggle) {
+    width: 2.25rem;
+  }
+  .header-controls {
+    gap: 0.14rem;
+  }
+  .sketch-heading h3 {
+    font-size: 1.06rem;
+  }
+}
+
+/* A programmatic in-page jump should not outline an entire article. */
+main :is(.entry, .sketches, h2)[tabindex='-1']:focus {
+  outline: none;
+}

@@ -18,6 +18,12 @@ const welcomeName = hero.querySelector('h1');
 const welcomeProfile = hero.querySelector('.hero-profile');
 const introduction = hero.querySelector('.introduction');
 const sketches = document.getElementById('sketches');
+const phoneNav = matchMedia('(max-width: 780px)');
+const compactLayout = () => phoneNav.matches;
+const stableViewport = document.createElement('span');
+stableViewport.className = 'stable-viewport';
+stableViewport.setAttribute('aria-hidden', 'true');
+document.body.append(stableViewport);
 const educationMarks = Array.from(hero.querySelectorAll('.education-timeline .timeline-identity'));
 
 function syncThemeControls() {
@@ -84,7 +90,8 @@ function positionWelcomeItem(item, x, y, scale = 1) {
 function measureWelcome() {
   welcomeStage.setAttribute('data-welcome-ready', '');
   const headerHeight = header.offsetHeight;
-  const viewportHeight = Math.max(1, root.clientHeight - headerHeight);
+  const screen = compactLayout() ? stableViewport.offsetHeight || root.clientHeight : root.clientHeight;
+  const viewportHeight = Math.max(1, screen - headerHeight);
   const width = hero.clientWidth;
   const compact = window.innerWidth <= 680;
   const stacked = compact && viewportHeight > 440;
@@ -232,8 +239,15 @@ function revealIndexLink(link) {
 
   const start = link.offsetLeft;
   const end = start + link.offsetWidth;
-  const target = Math.min(scrollWidth - clientWidth,
-    Math.max(0, end + 12 - clientWidth, Math.min(start - 12, scrollLeft)));
+  const limit = scrollWidth - clientWidth;
+  // Prefer a complete neighbouring label over centering two clipped fragments.
+  // Leave a manually scrolled rail alone if the active label is already clear.
+  const margin = Math.max(0, Math.min(6, (clientWidth - link.offsetWidth) / 2));
+  if (start >= scrollLeft + margin && end <= scrollLeft + clientWidth - margin) return;
+  const atStart = end <= clientWidth - 3;
+  const atEnd = start >= limit + 3;
+  const target = atStart && (!atEnd || scrollLeft < limit / 2) ? 0 :
+    atEnd ? limit : Math.max(0, Math.min(limit, (start + end - clientWidth) / 2));
   if (target !== scrollLeft) {
     indexScroller.scrollTo({ left: target, behavior: motionPreference.matches ? 'instant' : 'smooth' });
   }
@@ -284,7 +298,7 @@ function finishArrival(target) {
 for (const { target } of arrivals) {
   target.addEventListener('focusin', () => finishArrival(target));
 }
-function updateArrivals(scroll, height) {
+function updateArrivals(scroll, height, direct) {
   const margin = Math.max(160, height * .28);
   const bounds = arrivals.map(({ target }) => target.getBoundingClientRect());
   let order = 0;
@@ -293,7 +307,9 @@ function updateArrivals(scroll, height) {
     const { top, bottom } = bounds[i];
     const visible = bottom > 0 && top < height;
     if (visible) item.lastVisible = scroll;
-    if (motionPreference.matches || target.matches(':focus-within')) {
+    // Only skip entrances at an explicit destination. Even a quick flick
+    // should leave arriving text free to play its full animation.
+    if (motionPreference.matches || target.matches(':focus-within') || (direct && visible)) {
       finishArrival(target);
       continue;
     }
@@ -313,24 +329,31 @@ function updateArrivals(scroll, height) {
   }
 }
 
-function updateReadingPosition() {
+let coverOnly = false;
+function updateReadingPosition({ direct = false } = {}) {
   frameId = 0;
 
   const page = document.scrollingElement;
   const top = Math.max(0, page.scrollTop);
-  updateWelcome(top);
   const activeScroll = Math.max(0, top - welcomeThreshold);
   const remaining = page.scrollHeight - page.clientHeight;
   const fraction = remaining > 0 ? Math.min(1, top / remaining) : 0;
   const nextFloating = activeScroll > (floating ? 8 : 22);
   const nextFold = motionPreference.matches ? Number(nextFloating) : Math.min(1, activeScroll / 160);
 
-  updateArrivals(top, page.clientHeight);
-  updateChapters(top, page.clientHeight, remaining, header.getBoundingClientRect().bottom);
+  // The sticky cover occupies the viewport for its whole travel. Cache
+  // the off-screen reading state until an entry can actually be visible.
+  const onCover = top < welcomeTravel && welcomeStage.offsetHeight > top + page.clientHeight;
+  const sketchBounds = onCover ? null : sketches?.getBoundingClientRect();
+  if (!onCover || !coverOnly) {
+    updateArrivals(top, page.clientHeight, direct);
+    updateChapters(top, page.clientHeight, remaining, header.getBoundingClientRect().bottom);
+  }
+  coverOnly = onCover;
   const activeLink = links[Math.round(chapterPosition) - 1]?.link || null;
-  const sketchBounds = sketches?.getBoundingClientRect();
   const inSketches = sketchBounds && sketchBounds.top < page.clientHeight * .5 &&
     sketchBounds.bottom > page.clientHeight * .35;
+  updateWelcome(top);
   const offset = Math.max(0, top - welcomeReleaseAt) - welcomeDriftOffset;
   welcomeStage.dispatchEvent(new CustomEvent('artprogress', { detail: { offset, chapterPosition } }));
   floating = nextFloating;
@@ -358,7 +381,7 @@ function updateReadingPosition() {
 }
 
 function scheduleReadingPosition() {
-  if (!frameId) frameId = window.requestAnimationFrame(updateReadingPosition);
+  if (!frameId) frameId = window.requestAnimationFrame(() => updateReadingPosition());
 }
 
 function prepareTextArrival(block, segmenter, phraseLength) {
@@ -403,7 +426,23 @@ if ('Segmenter' in Intl) {
 }
 
 window.addEventListener('scroll', scheduleReadingPosition, { passive: true });
-window.addEventListener('resize', measureWelcome, { passive: true });
+let welcomeResize = 0;
+let lastWidth = innerWidth, lastHeight = stableViewport.offsetHeight;
+function onScreenResize() {
+  // Collapsing browser chrome changes innerHeight repeatedly during a flick.
+  const height = stableViewport.offsetHeight;
+  if (compactLayout() && lastWidth === innerWidth && height && height === lastHeight) return;
+  lastWidth = innerWidth;
+  lastHeight = height;
+  scheduleWelcomeLayout();
+}
+function scheduleWelcomeLayout() {
+  if (!welcomeResize) welcomeResize = requestAnimationFrame(() => {
+    welcomeResize = 0;
+    measureWelcome();
+  });
+}
+window.addEventListener('resize', onScreenResize, { passive: true });
 document.addEventListener('toggle', scheduleReadingPosition, true);
 
 function setupSketches(section) {
@@ -412,6 +451,7 @@ function setupSketches(section) {
   const [prev, playback, next] = controls.querySelectorAll('button');
   const items = Array.from(strip.children);
   const count = items.length;
+  items.forEach((item, i) => { item.dataset.sketchPosition = i; });
   if (count < 2) return;
 
   // Keep native scrolling and spare cards in both directions. Only one
@@ -424,10 +464,71 @@ function setupSketches(section) {
   strip.prepend(...copy());
   strip.append(...copy());
   const slides = Array.from(strip.children);
-  const captions = slides.map(item => item.querySelector('.sketch-caption'));
   const wrap = value => ((value % count) + count) % count;
-  let stride = 0, position = count, written = 0, first = -1, leading = -1;
-  let frame, idle, pointer, moved, narrow, centerOffset;
+  let stride = 0, position = count, written = 0, first = -1;
+  let frame, idle, pointer, moved, narrow, centerOffset, holdUntil = 0;
+  let active = -1, candidate = -1, switchTimer = 0;
+  // An independent, stationary text area on small screens. All captions
+  // share one grid cell, so the tallest one reserves the reading height.
+  const reader = document.createElement('div');
+  reader.className = 'sketch-reader';
+  reader.setAttribute('aria-live', 'off');
+  reader.hidden = true;
+  const pages = items.map(item => {
+    const source = item.querySelector('.sketch-card');
+    const page = source.cloneNode(false);
+    page.classList.add('sketch-page');
+    page.append(source.querySelector('.sketch-caption').cloneNode(true));
+    page.inert = true;
+    page.tabIndex = -1;
+    reader.append(page);
+    return page;
+  });
+  strip.after(reader);
+  function resetCandidate() {
+    clearTimeout(switchTimer);
+    candidate = -1;
+    switchTimer = 0;
+  }
+  function choosePage(i) {
+    resetCandidate();
+    if (i === active) return;
+    if (active >= 0) pages[active].inert = true;
+    active = i;
+    pages[i].inert = false;
+    reader.dataset.current = i;
+  }
+  function readClosest(force = false) {
+    if (!narrow) return;
+    const center = position + centerOffset;
+    const i = wrap(Math.round(center));
+    if (force || active < 0) { choosePage(i); return; }
+    const distance = Math.abs(wrap(center - active + count/2) - count/2);
+    // A small dead zone prevents bouncing across the 50% boundary.
+    if (i === active || distance < .56) {
+      if (candidate >= 0) resetCandidate();
+      return;
+    }
+    if (candidate === i) return;
+    resetCandidate();
+    candidate = i;
+    switchTimer = setTimeout(() => {
+      if (narrow && candidate === i && wrap(Math.round(position + centerOffset)) === i) choosePage(i);
+      else resetCandidate();
+    }, pointer || !frame ? 96 : 56);
+  }
+  function setSingleColumn(value) {
+    if (value === narrow) return;
+    resetCandidate();
+    narrow = value;
+    section.classList.toggle('sketch-one-up', value);
+    reader.hidden = !value;
+    slides.forEach(li => {
+      const a = li.querySelector('.sketch-card');
+      if (value) a.setAttribute('aria-label', a.querySelector('h4').textContent);
+      else a.removeAttribute('aria-label');
+    });
+  }
   let visible = !('IntersectionObserver' in window), paused = motionPreference.matches;
 
   // A stationary alpha tile keeps the flat illustrations free of vertical
@@ -471,15 +572,7 @@ function setupSketches(section) {
       first = start;
       slides.forEach((item, i) => { item.inert = i < first || i >= first + count; });
     }
-    if (!narrow) return;
-    // On phones the artwork moves, but the caption stays readable in
-    // full. Switch captions when the next print occupies more of the view.
-    const center = Math.round(position + centerOffset);
-    if (leading !== wrap(center)) {
-      leading = wrap(center);
-      captions.forEach((caption, i) => caption.classList.toggle('is-current', i % count === leading));
-    }
-    if (captions[center]) captions[center].style.translate = (written - center * stride) + 'px 0';
+    readClosest();
   }
 
   function paint(value) {
@@ -490,18 +583,24 @@ function setupSketches(section) {
     written = strip.scrollLeft;
     syncCards();
   }
+  let stepGoal = null;
   function stop() {
+    stepGoal = null;
     cancelAnimationFrame(frame);
     clearTimeout(idle);
     frame = idle = 0;
   }
   function play() {
     stop();
-    if (paused || !visible || document.hidden || controls.hidden || pointer ||
+    if (section.hasAttribute('data-suspended') || paused || !visible || document.hidden || controls.hidden || pointer ||
         section.querySelector(':focus-visible:not(.sketch-playback)')) return;
     // Integrate time, not rounded scrollLeft readings. The clock starts
     // here again after any interruption, with no off-screen catch-up.
     let last = performance.now();
+    if (holdUntil > last) {
+      idle = setTimeout(play, Math.ceil(holdUntil - last));
+      return;
+    }
     function advance(now) {
       const elapsed = Math.max(0, Math.min(now - last, 60));
       last = now;
@@ -514,41 +613,61 @@ function setupSketches(section) {
     stop();
     if (pointer || strip.querySelector(':focus-visible')) return;
     paint(position);
+    readClosest(true);
     play();
   }
   function afterInput() {
     stop();
+    holdUntil = 0;
     if (!pointer) idle = setTimeout(settle, 850);
   }
   function measure() {
     stop();
-    stride = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
+    if (strip.hidden) return;
+    // Hover and entrance transforms must never change the measured pitch.
+    // Measure the track itself, not one of the animated prints.
+    const itemWidth = parseFloat(getComputedStyle(items[0]).width);
+    stride = itemWidth + parseFloat(getComputedStyle(strip).columnGap);
     if (!stride) return;
     const width = section.clientWidth;
     controls.hidden = (count - 1) * stride + items[0].offsetWidth <= width + 1;
-    narrow = width < 1.5 * stride;
-    centerOffset = (width - items[0].offsetWidth) / (2 * stride);
+    centerOffset = (width - itemWidth) / (2 * stride);
+    setSingleColumn(width < 1.5 * stride);
     strip.classList.toggle('is-looping', !controls.hidden);
     updateMask(width);
-    if (!narrow) captions.forEach(caption => { caption.style.translate = ''; });
     paint(position);
+    readClosest(true);
     play();
   }
   function step(direction) {
-    stop();
+    // A second tap follows the requested item even before its caption settles.
+    // Translate the destination to the copy nearest the current scroll offset.
     const start = position;
-    const end = direction > 0 ? Math.floor(start + .08) + 1 : Math.ceil(start - .08) - 1;
+    const target = stepGoal ?? (narrow ? active : null);
+    const current = target === null ? null : target + count * Math.round((start - target) / count);
+    stop();
+    resetCandidate();
+    const end = current !== null ? current + direction :
+      direction > 0 ? Math.floor(start + .08) + 1 : Math.ceil(start - .08) - 1;
+    stepGoal = end;
+    function finish() {
+      paint(end);
+      readClosest(true);
+      afterInput();
+    }
+    if (motionPreference.matches) { finish(); return; }
     const began = performance.now();
     function advance(now) {
-      const t = motionPreference.matches ? 1 : Math.min(1, Math.max(0, now - began) / 520);
+      const t = Math.max(0, now - began) / 520;
+      if (t >= 1) { finish(); return; }
       paint(start + (end - start) * (.5 - .5 * Math.cos(Math.PI * t)));
-      if (t < 1) frame = requestAnimationFrame(advance);
-      else afterInput();
+      frame = requestAnimationFrame(advance);
     }
     frame = requestAnimationFrame(advance);
   }
   function setPaused(value) {
     paused = value;
+    holdUntil = 0;
     playback.classList.toggle('paused', paused);
     playback.setAttribute('aria-label', paused ? playback.dataset.play : playback.dataset.pause);
     play();
@@ -607,6 +726,7 @@ function setupSketches(section) {
     if (!event.isPrimary || event.button !== 0) return;
     stop();
     moved = false;
+    if (stride && (position < 1 || position > 3 * count - 2)) paint(position);
     pointer = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft };
   });
   strip.addEventListener('pointermove', event => {
@@ -632,8 +752,39 @@ function setupSketches(section) {
   strip.addEventListener('click', event => {
     if (moved && event.detail) event.preventDefault();
   });
-  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(strip);
+  // A caption switch is not a reason to re-centre or restart a moving rail.
+  if ('ResizeObserver' in window) {
+    let previousWidth;
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width === previousWidth || strip.hidden) return;
+      previousWidth = width;
+      measure();
+    }).observe(strip);
+  }
   else window.addEventListener('resize', measure);
+  reader.addEventListener('pointerdown', () => {
+    stop();
+    resetCandidate();
+  }, { passive:true });
+  for (const type of ['pointerup','pointercancel','pointerleave']) {
+    reader.addEventListener(type, () => { if (!frame && !pointer) afterInput(); }, {passive:true});
+  }
+  section.addEventListener('sketch-position', e => {
+    stop();
+    if (!stride) measure();
+    if (!stride || strip.hidden) return;
+    paint(count + wrap(e.detail));
+    readClosest(true);
+    // An intersection/resize event must not instantly move a selected print.
+    holdUntil = performance.now() + 4000;
+    play();
+  });
+  section.addEventListener('sketch-pause', e => {
+    section.toggleAttribute('data-suspended', e.detail);
+    if (e.detail) stop();
+    else measure();
+  });
   measure();
   setPaused(paused);
 }
@@ -688,7 +839,7 @@ motionPreference.addEventListener('change', scheduleReadingPosition);
 
 if ('ResizeObserver' in window) {
   new ResizeObserver(scheduleReadingPosition).observe(document.querySelector('main'));
-  new ResizeObserver(measureWelcome).observe(hero);
+  new ResizeObserver(scheduleWelcomeLayout).observe(hero);
   const indexObserver = new ResizeObserver(() => {
     updateIndexEdges();
     if (currentLink) revealIndexLink(currentLink);
@@ -773,7 +924,7 @@ function setLensShape(target) {
   const point = (link && link !== artStage) || target.closest('.is-dragging') ? null : { x: pointerX, y: pointerY };
   welcomeStage.dispatchEvent(new CustomEvent('artpointer', { detail: point }));
   const kind = link === artStage ? 'rotate' :
-    link?.matches('.publication-thumbnail,.sketch-card') ? 'open' :
+    link?.matches('.publication-thumbnail,.sketch-card,.ui-tile,.ui-small-link') ? 'open' :
     target.closest('.project-poster') ? (link.parentElement.open ? 'collapse' : 'expand') :
     link ? 'link' :
     target.closest('h1,h2,h3,p,dt,dd,time,.experience-notes') ? 'text' : 'diamond';
