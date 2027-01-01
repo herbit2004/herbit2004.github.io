@@ -2,7 +2,9 @@
   const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
   const mix = (a, b, t) => a + (b - a) * t;
   const attr = (el, params) => {
-    for (const [k, v] of Object.entries(params)) el.setAttribute(k, v);
+    for (const [k, v] of Object.entries(params)) {
+      if (el.getAttribute(k) !== String(v)) el.setAttribute(k, v);
+    }
     return el;
   };
   const svg = (node, tag, attrMap) => {
@@ -125,12 +127,11 @@
     const beam = paths[5],
       waves = paths.slice(-2);
     return (x, y, f, time) => {
-      const angle = clamp(
-        11.7 - (Math.atan2(y * 200 - 50, Math.max(85, 242 - x * 360)) * 180) / Math.PI,
-        -25,
-        22
-      );
-      beam.setAttribute('transform', 'rotate(' + angle * f + ' 242 50)');
+      // The beam already has its origin at the lamp in prints.js. A second
+      // rotation centre in the SVG transform makes the light leave its source.
+      const aim = 11.7 - (Math.atan2(y * 200 - 50, Math.max(85, 242 - x * 360)) * 180) / Math.PI;
+      const angle = 23 * Math.tanh(aim / 23) + 2.6 * Math.sin(time / 740);
+      beam.setAttribute('transform', 'rotate(' + angle * f + ')');
       waves.forEach((wave, i) => {
         const rise = Math.sin(time / 500 + i * 1.4) * 2.6;
         xy(wave, 0, (-3 + rise + (y - 0.5) * 4) * f);
@@ -210,12 +211,22 @@
   };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ready = () => !reduced.matches;
+  const rail = document.querySelector('.sketch-list');
+  let followRail;
+  // A stationary pointer still moves relative to an autoplaying illustration.
+  rail?.addEventListener('scroll', () => followRail?.(), { passive: true });
+  const reset = () => document.dispatchEvent(new Event('cover-reset'));
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) reset();
+  });
   function bind(
     surface,
     create,
     { loop = false, hit = surface, focus = surface.closest('a,button,summary') } = {}
   ) {
-    let draw;
+    const inRail = rail?.contains(surface);
+    let draw, origin, width;
     let x = 0.5,
       y = 0.5,
       tx = 0.5,
@@ -233,12 +244,14 @@
         !ready() ||
         surface.closest('[inert],[hidden],dialog:not([open])') ||
         (!surface.closest('dialog') && document.querySelector('dialog[open]'))
-      )
+      ) {
         active = false;
+        if (followRail === follow) followRail = null;
+      }
       if (!ready()) f = 0;
-      const follow = 1 - Math.exp(-dt / 56);
-      x = mix(x, tx, follow);
-      y = mix(y, ty, follow);
+      const ease = 1 - Math.exp(-dt / 56);
+      x = mix(x, tx, ease);
+      y = mix(y, ty, ease);
       f = mix(f, active ? 1 : 0, 1 - Math.exp(-dt / (active ? 75 : 115)));
       if (!active && f < 0.004) {
         f = 0;
@@ -276,8 +289,20 @@
       const box = hit.getBoundingClientRect();
       if (!box.width || !box.height) return;
       enter((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+      if (inRail && active) {
+        origin = rail.scrollLeft - (e.clientX - box.left);
+        width = box.width;
+        followRail = follow;
+      }
+    }
+    function follow() {
+      const localX = (rail.scrollLeft - origin) / width;
+      if (localX < 0 || localX > 1) return leave();
+      tx = localX;
+      run();
     }
     function leave() {
+      if (followRail === follow) followRail = null;
       if (active) {
         active = false;
         run();

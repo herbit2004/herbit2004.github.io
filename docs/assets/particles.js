@@ -557,8 +557,8 @@
     // Only idle, fully dispersed dots may refresh at a lower cadence.
     // A gesture, theme change or a moving cover always gets the next frame.
     const ink = root.dataset.theme;
-    if (compact && !dirtyWeb && !still && artProgress === 1 && target === 1 &&
-        lastWebOffset === offset && lastWebTheme === ink && pointer.y <= headerHeight &&
+    if (!dirtyWeb && !still && artProgress === 1 && target === 1 &&
+        lastWebOffset === offset && lastWebTheme === ink &&
         lastFrame && now-lastFrame < 31) { schedule();return; }
     dirtyWeb = false; lastWebTheme = ink; lastWebOffset = offset;
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .065) : 1 / 60;
@@ -640,6 +640,9 @@
     }
   }, true);
   welcome.addEventListener('artpointer', ({ detail }) => {
+    // Track live gestures at display speed. At rest the network drifts
+    // only a fraction of a pixel between two 30 Hz frames.
+    if (detail || pointer.y > headerHeight) dirtyWeb = true;
     pointer.x = detail?.x ?? -1000;
     pointer.y = detail?.y ?? -1000;
   });

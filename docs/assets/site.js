@@ -465,8 +465,12 @@ function setupSketches(section) {
   strip.append(...copy());
   const slides = Array.from(strip.children);
   const wrap = value => ((value % count) + count) % count;
-  let stride = 0, position = count, written = 0, first = -1;
+  let stride = 0, position = count, written = 0, first = -1, pixelTolerance = 1;
   let frame, idle, pointer, moved, narrow, centerOffset, holdUntil = 0;
+  // Keyboard readers need the focused link to stay put. A focused
+  // playback control, on the other hand, never locks the moving strip.
+  const readingCard = () => section.contains(document.activeElement) &&
+    document.activeElement.matches('.sketch-card:focus-visible');
   let active = -1, candidate = -1, switchTimer = 0;
   // An independent, stationary text area on small screens. All captions
   // share one grid cell, so the tallest one reserves the reading height.
@@ -529,7 +533,7 @@ function setupSketches(section) {
       else a.removeAttribute('aria-label');
     });
   }
-  let visible = !('IntersectionObserver' in window), paused = motionPreference.matches;
+  let paused = motionPreference.matches;
 
   // A stationary alpha tile keeps the flat illustrations free of vertical
   // colour bands. It is measured with the strip, never on animation frames.
@@ -568,19 +572,21 @@ function setupSketches(section) {
 
   function syncCards() {
     const start = Math.min(slides.length - count, Math.max(0, Math.floor(position + .001)));
-    if (first !== start && !strip.querySelector(':focus-visible')) {
+    if (first !== start && !readingCard()) {
       first = start;
-      slides.forEach((item, i) => { item.inert = i < first || i >= first + count; });
+      slides.forEach((item, i) => {
+        const inert = i < first || i >= first + count;
+        if (item.inert !== inert) item.inert = inert;
+      });
     }
     readClosest();
   }
 
   function paint(value) {
     // Keep the actual focused copy in view until focus leaves the strip.
-    position = strip.matches(':focus-within') && strip.querySelector(':focus-visible')
-      ? value : count + wrap(value);
-    strip.scrollLeft = position * stride;
-    written = strip.scrollLeft;
+    position = readingCard() ? value : count + wrap(value);
+    written = position * stride;
+    strip.scrollLeft = written;
     syncCards();
   }
   let stepGoal = null;
@@ -592,8 +598,14 @@ function setupSketches(section) {
   }
   function play() {
     stop();
-    if (section.hasAttribute('data-suspended') || paused || !visible || document.hidden || controls.hidden || pointer ||
-        section.querySelector(':focus-visible:not(.sketch-playback)')) return;
+    if (section.hasAttribute('data-suspended') || paused || strip.hidden || document.hidden || controls.hidden || pointer ||
+        readingCard()) return;
+    // A restored tab or a quick view switch can queue several intersection
+    // changes together. Check the current bounds on restart, never per frame.
+    if ('IntersectionObserver' in window) {
+      const bounds = strip.getBoundingClientRect();
+      if (bounds.bottom < 0 || bounds.top > innerHeight || !bounds.height) return;
+    }
     // Integrate time, not rounded scrollLeft readings. The clock starts
     // here again after any interruption, with no off-screen catch-up.
     let last = performance.now();
@@ -611,7 +623,7 @@ function setupSketches(section) {
   }
   function settle() {
     stop();
-    if (pointer || strip.querySelector(':focus-visible')) return;
+    if (pointer || strip.hidden || readingCard()) return;
     paint(position);
     readClosest(true);
     play();
@@ -629,6 +641,7 @@ function setupSketches(section) {
     const itemWidth = parseFloat(getComputedStyle(items[0]).width);
     stride = itemWidth + parseFloat(getComputedStyle(strip).columnGap);
     if (!stride) return;
+    pixelTolerance = Math.max(.51, 1 / (devicePixelRatio || 1));
     const width = section.clientWidth;
     controls.hidden = (count - 1) * stride + items[0].offsetWidth <= width + 1;
     centerOffset = (width - itemWidth) / (2 * stride);
@@ -676,9 +689,8 @@ function setupSketches(section) {
   next.addEventListener('click', () => step(1));
   playback.addEventListener('click', () => setPaused(!paused));
   motionPreference.addEventListener('change', () => setPaused(motionPreference.matches));
-  document.addEventListener('visibilitychange', play);
   section.addEventListener('focusin', event => {
-    if (!event.target.matches(':focus-visible')) return;
+    if (!event.target.matches('.sketch-card:focus-visible')) return;
     stop();
     const item = event.target.closest('.sketch-list li');
     if (!item || !stride) return;
@@ -688,18 +700,17 @@ function setupSketches(section) {
     const room = narrow ? 0 : (section.clientWidth - item.offsetWidth) / stride;
     paint(Math.max(index - room, Math.min(index, strip.scrollLeft / stride)));
   });
-  section.addEventListener('focusout', () => {
-    if (!frame) afterInput();
+  section.addEventListener('focusout', event => {
+    if (!frame && event.target.matches('.sketch-card')) afterInput();
   });
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      play();
-    }).observe(strip);
+    new IntersectionObserver(play).observe(strip);
   }
   strip.addEventListener('scroll', () => {
     const left = strip.scrollLeft;
-    if (left === written || !stride) return;
+    // scrollLeft is rounded to device pixels. Don't synchronously read it
+    // back after writing, or treat a fractional difference as user input.
+    if (!stride || strip.hidden || Math.abs(left - written) <= pixelTolerance) return;
     // Only genuine swipes, trackpad events and keyboard scrolling take
     // over. An autoplay frame must never cancel the following frame.
     written = left;
@@ -730,7 +741,8 @@ function setupSketches(section) {
     pointer = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft };
   });
   strip.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || pointer?.id !== event.pointerId || !(event.buttons & 1)) return;
+    if (event.pointerType !== 'mouse' || pointer?.id !== event.pointerId ||
+        pointer.x === undefined || !(event.buttons & 1)) return;
     const dx = event.clientX - pointer.x;
     if (!moved && Math.abs(dx) < 6) return;
     if (!moved) {
@@ -741,11 +753,23 @@ function setupSketches(section) {
     strip.scrollLeft = pointer.left - dx;
   });
   function endDrag(event) {
-    if (pointer?.id !== event.pointerId) return;
+    if (!pointer || (event && pointer.id !== event.pointerId)) return;
     pointer = null;
     strip.classList.remove('is-dragging');
     afterInput();
   }
+  // Release can happen over browser chrome, another window, or while the
+  // document is frozen in the back/forward cache. Clear only the gesture.
+  function resume() {
+    endDrag();
+    play();
+  }
+  window.addEventListener('blur', () => endDrag());
+  window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pointermove', event => {
+    if (pointer && event.pointerType === 'mouse' && !(event.buttons & 1)) endDrag(event);
+  }, { passive: true });
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   strip.addEventListener('lostpointercapture', endDrag);
@@ -763,13 +787,12 @@ function setupSketches(section) {
     }).observe(strip);
   }
   else window.addEventListener('resize', measure);
-  reader.addEventListener('pointerdown', () => {
+  reader.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
     stop();
     resetCandidate();
+    pointer = { id: event.pointerId };
   }, { passive:true });
-  for (const type of ['pointerup','pointercancel','pointerleave']) {
-    reader.addEventListener(type, () => { if (!frame && !pointer) afterInput(); }, {passive:true});
-  }
   section.addEventListener('sketch-position', e => {
     stop();
     if (!stride) measure();
@@ -781,6 +804,7 @@ function setupSketches(section) {
     play();
   });
   section.addEventListener('sketch-pause', e => {
+    endDrag();
     section.toggleAttribute('data-suspended', e.detail);
     if (e.detail) stop();
     else measure();
